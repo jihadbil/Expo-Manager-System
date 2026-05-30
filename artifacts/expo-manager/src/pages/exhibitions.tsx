@@ -4,6 +4,7 @@ import {
   useGetVenues, getGetVenuesQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,7 @@ export default function Exhibitions() {
   const [form, setForm] = useState<ExhibitionForm>(emptyForm);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
 
   const { data, isLoading } = useGetExhibitions({ search }, { query: { queryKey: getGetExhibitionsQueryKey({ search }) } });
   const { data: venuesData } = useGetVenues({}, { query: { queryKey: getGetVenuesQueryKey({}) } });
@@ -132,11 +134,14 @@ export default function Exhibitions() {
                 </div>
               </CardContent>
               <CardFooter className="pt-0 border-t border-border mt-2 flex gap-2 p-4">
-                <Button variant="ghost" size="sm" className="flex-1 text-indigo-600 hover:bg-indigo-50" onClick={() => openEdit(exh)}>
-                  <Pencil className="w-3 h-3 ml-1" /> تعديل
+                <Button variant="outline" size="sm" className="flex-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50" onClick={() => navigate(`/exhibitions/${exh.id}`)}>
+                  التفاصيل
                 </Button>
-                <Button variant="ghost" size="sm" className="flex-1 text-destructive hover:bg-red-50" onClick={() => setDeleteId(exh.id!)}>
-                  <Trash2 className="w-3 h-3 ml-1" /> حذف
+                <Button variant="ghost" size="sm" className="text-indigo-600 hover:bg-indigo-50 px-3" onClick={() => openEdit(exh)}>
+                  <Pencil className="w-3 h-3" />
+                </Button>
+                <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 px-3" onClick={() => setDeleteId(exh.id!)}>
+                  <Trash2 className="w-3 h-3" />
                 </Button>
               </CardFooter>
             </Card>

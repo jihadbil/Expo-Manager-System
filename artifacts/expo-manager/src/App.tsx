@@ -9,13 +9,16 @@ import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 import Dashboard from "@/pages/dashboard";
 import Exhibitions from "@/pages/exhibitions";
+import ExhibitionDetail from "@/pages/exhibition-detail";
 import Booths from "@/pages/booths";
 import Exhibitors from "@/pages/exhibitors";
+import ExhibitorDetail from "@/pages/exhibitor-detail";
 import Visitors from "@/pages/visitors";
 import Reservations from "@/pages/reservations";
 import Finance from "@/pages/finance";
 import Events from "@/pages/events";
 import Venues from "@/pages/venues";
+import VenueDetail from "@/pages/venue-detail";
 import Tickets from "@/pages/tickets";
 
 const queryClient = new QueryClient({
@@ -46,13 +49,16 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/" component={() => <Redirect to={token ? "/dashboard" : "/login"} />} />
       <ProtectedRoute path="/dashboard" component={Dashboard} />
+      <ProtectedRoute path="/exhibitions/:id" component={ExhibitionDetail} />
       <ProtectedRoute path="/exhibitions" component={Exhibitions} />
       <ProtectedRoute path="/booths" component={Booths} />
+      <ProtectedRoute path="/exhibitors/:id" component={ExhibitorDetail} />
       <ProtectedRoute path="/exhibitors" component={Exhibitors} />
       <ProtectedRoute path="/visitors" component={Visitors} />
       <ProtectedRoute path="/reservations" component={Reservations} />
       <ProtectedRoute path="/finance" component={Finance} />
       <ProtectedRoute path="/events" component={Events} />
+      <ProtectedRoute path="/venues/:id" component={VenueDetail} />
       <ProtectedRoute path="/venues" component={Venues} />
       <ProtectedRoute path="/tickets" component={Tickets} />
       <Route component={NotFound} />

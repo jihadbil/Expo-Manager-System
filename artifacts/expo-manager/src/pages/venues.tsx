@@ -5,6 +5,7 @@ import {
   useCreateHall,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,6 +85,7 @@ export default function Venues() {
   const [form, setForm] = useState<VenueForm>(emptyVenue);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
 
   const { data, isLoading } = useGetVenues({ search }, { query: { queryKey: getGetVenuesQueryKey({ search }) } });
 
@@ -153,11 +155,14 @@ export default function Venues() {
                 )}
                 <HallsSection venueId={venue.id!} />
                 <div className="border-t border-border pt-3 flex gap-2">
-                  <Button variant="ghost" size="sm" className="flex-1 text-indigo-600 hover:bg-indigo-50" onClick={() => openEdit(venue)}>
-                    <Pencil className="w-3 h-3 ml-1" /> تعديل الموقع
+                  <Button variant="outline" size="sm" className="flex-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50 text-xs" onClick={() => navigate(`/venues/${venue.id}`)}>
+                    التفاصيل
                   </Button>
-                  <Button variant="ghost" size="sm" className="flex-1 text-destructive hover:bg-red-50" onClick={() => setDeleteId(venue.id!)}>
-                    <Trash2 className="w-3 h-3 ml-1" /> حذف
+                  <Button variant="ghost" size="sm" className="text-indigo-600 hover:bg-indigo-50 px-3" onClick={() => openEdit(venue)}>
+                    <Pencil className="w-3 h-3" />
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 px-3" onClick={() => setDeleteId(venue.id!)}>
+                    <Trash2 className="w-3 h-3" />
                   </Button>
                 </div>
               </CardContent>
