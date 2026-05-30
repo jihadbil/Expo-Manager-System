@@ -1,0 +1,57 @@
+public enum BoothShapeType
+{
+    Rect, Rotated, Polygon
+}
+
+public enum BoothStatus
+{
+    Available, Reserved, Merged, Maintenance
+}
+
+public enum BoothType
+{
+    SpaceOnly = 1, Equipped = 2, Unified = 3, Custom = 4
+}
+
+public enum EventType
+{
+    Lecture, Workshop, Demo, Ceremony
+}
+
+public enum ExhibitionStatus
+{
+    Planning, Open, Closed, Cancelled
+}
+
+public enum ExhibitorCategory
+{
+    Foreign, Local, Government
+}
+
+public enum InvoiceStatus
+{
+    Draft, Issued, PartiallyPaid, Paid, Cancelled
+}
+
+public enum PaymentMethod
+    {
+        Cash, BankTransfer, Cheque, Online
+    }
+
+public enum PaymentStatus
+{
+    Completed,
+    Pending,
+    Failed,
+    Refunded
+}
+
+public enum ReservationStatus
+{
+    Pending, Confirmed, Cancelled
+}
+
+public enum ScanDirection
+    {
+        In,Out
+    }

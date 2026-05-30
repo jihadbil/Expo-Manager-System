@@ -3,20 +3,40 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ExpoManager API specification proxied to external .NET backend
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: exhibitions
+    description: Exhibition management
+  - name: booths
+    description: Booth management
+  - name: exhibitors
+    description: Exhibitor management
+  - name: visitors
+    description: Visitor management
+  - name: reservations
+    description: Reservation management
+  - name: venues
+    description: Venue management
+  - name: financial
+    description: Financial management
+  - name: tickets
+    description: Ticket management
+  - name: events
+    description: Event management
+  - name: auth
+    description: Authentication
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +44,1885 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Auth ───────────────────────────────────────────────────────────────────
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResult"
+        "401":
+          description: Unauthorized
+
+  # ─── Dashboard ───────────────────────────────────────────────────────────────
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [exhibitions]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  # ─── Exhibitions ─────────────────────────────────────────────────────────────
+  /exhibitions:
+    get:
+      operationId: getExhibitions
+      tags: [exhibitions]
+      summary: List exhibitions
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Exhibitions list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExhibitionPagedResult"
+    post:
+      operationId: createExhibition
+      tags: [exhibitions]
+      summary: Create exhibition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExhibitionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exhibition"
+
+  /exhibitions/upcoming:
+    get:
+      operationId: getUpcomingExhibitions
+      tags: [exhibitions]
+      summary: Get upcoming exhibitions
+      responses:
+        "200":
+          description: Upcoming exhibitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Exhibition"
+
+  /exhibitions/{id}:
+    get:
+      operationId: getExhibition
+      tags: [exhibitions]
+      summary: Get exhibition by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Exhibition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exhibition"
+        "404":
+          description: Not found
+    put:
+      operationId: updateExhibition
+      tags: [exhibitions]
+      summary: Update exhibition
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExhibitionUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exhibition"
+    delete:
+      operationId: deleteExhibition
+      tags: [exhibitions]
+      summary: Delete exhibition
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /exhibitions/{id}/schedule:
+    get:
+      operationId: getExhibitionSchedule
+      tags: [exhibitions]
+      summary: Get exhibition schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExhibitionScheduleItem"
+
+  /exhibitions/{id}/stats:
+    get:
+      operationId: getExhibitionStats
+      tags: [exhibitions]
+      summary: Get exhibition statistics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Exhibition stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExhibitionStats"
+
+  # ─── Booths ──────────────────────────────────────────────────────────────────
+  /booths:
+    get:
+      operationId: getBooths
+      tags: [booths]
+      summary: List booths
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { type: integer }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Booths list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoothPagedResult"
+    post:
+      operationId: createBooth
+      tags: [booths]
+      summary: Create booth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoothInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booth"
+
+  /booths/available:
+    get:
+      operationId: getAvailableBooths
+      tags: [booths]
+      summary: Get available booths
+      parameters:
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Available booths
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booth"
+
+  /booths/{id}:
+    get:
+      operationId: getBooth
+      tags: [booths]
+      summary: Get booth by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Booth
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booth"
+        "404":
+          description: Not found
+    put:
+      operationId: updateBooth
+      tags: [booths]
+      summary: Update booth
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoothUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booth"
+    delete:
+      operationId: deleteBooth
+      tags: [booths]
+      summary: Delete booth
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /booths/{id}/price-rules:
+    get:
+      operationId: getBoothPriceRules
+      tags: [booths]
+      summary: Get booth price rules
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Price rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BoothPriceRule"
+
+  # ─── Exhibitors ───────────────────────────────────────────────────────────────
+  /exhibitors:
+    get:
+      operationId: getExhibitors
+      tags: [exhibitors]
+      summary: List exhibitors
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Exhibitors list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExhibitorPagedResult"
+    post:
+      operationId: createExhibitor
+      tags: [exhibitors]
+      summary: Create exhibitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExhibitorInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exhibitor"
+
+  /exhibitors/{id}:
+    get:
+      operationId: getExhibitor
+      tags: [exhibitors]
+      summary: Get exhibitor by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Exhibitor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exhibitor"
+        "404":
+          description: Not found
+    put:
+      operationId: updateExhibitor
+      tags: [exhibitors]
+      summary: Update exhibitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExhibitorUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exhibitor"
+    delete:
+      operationId: deleteExhibitor
+      tags: [exhibitors]
+      summary: Delete exhibitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /exhibitors/{id}/products:
+    get:
+      operationId: getExhibitorProducts
+      tags: [exhibitors]
+      summary: Get exhibitor products
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExhibitorProduct"
+
+  # ─── Visitors ─────────────────────────────────────────────────────────────────
+  /visitors:
+    get:
+      operationId: getVisitors
+      tags: [visitors]
+      summary: List visitors
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Visitors list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisitorPagedResult"
+    post:
+      operationId: createVisitor
+      tags: [visitors]
+      summary: Create visitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisitorInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Visitor"
+
+  /visitors/{id}:
+    get:
+      operationId: getVisitor
+      tags: [visitors]
+      summary: Get visitor by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Visitor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Visitor"
+        "404":
+          description: Not found
+    put:
+      operationId: updateVisitor
+      tags: [visitors]
+      summary: Update visitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisitorUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Visitor"
+    delete:
+      operationId: deleteVisitor
+      tags: [visitors]
+      summary: Delete visitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Reservations ─────────────────────────────────────────────────────────────
+  /reservations:
+    get:
+      operationId: getReservations
+      tags: [reservations]
+      summary: List reservations
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Reservations list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationPagedResult"
+    post:
+      operationId: createReservation
+      tags: [reservations]
+      summary: Create reservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /reservations/{id}:
+    get:
+      operationId: getReservation
+      tags: [reservations]
+      summary: Get reservation by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Reservation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "404":
+          description: Not found
+    put:
+      operationId: updateReservation
+      tags: [reservations]
+      summary: Update reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+    delete:
+      operationId: deleteReservation
+      tags: [reservations]
+      summary: Delete reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /reservations/{id}/confirm:
+    post:
+      operationId: confirmReservation
+      tags: [reservations]
+      summary: Confirm reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /reservations/{id}/cancel:
+    post:
+      operationId: cancelReservation
+      tags: [reservations]
+      summary: Cancel reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  # ─── Venues ───────────────────────────────────────────────────────────────────
+  /venues:
+    get:
+      operationId: getVenues
+      tags: [venues]
+      summary: List venues
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Venues list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenuePagedResult"
+    post:
+      operationId: createVenue
+      tags: [venues]
+      summary: Create venue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VenueInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
+
+  /venues/{id}:
+    get:
+      operationId: getVenue
+      tags: [venues]
+      summary: Get venue by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Venue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
+        "404":
+          description: Not found
+    put:
+      operationId: updateVenue
+      tags: [venues]
+      summary: Update venue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VenueUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
+    delete:
+      operationId: deleteVenue
+      tags: [venues]
+      summary: Delete venue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /venues/{id}/halls:
+    get:
+      operationId: getVenueHalls
+      tags: [venues]
+      summary: Get venue halls
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Halls
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hall"
+    post:
+      operationId: createHall
+      tags: [venues]
+      summary: Create hall in venue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HallInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hall"
+
+  # ─── Financial ────────────────────────────────────────────────────────────────
+  /financial/invoices:
+    get:
+      operationId: getInvoices
+      tags: [financial]
+      summary: List invoices
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: integer }
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Invoices list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoicePagedResult"
+    post:
+      operationId: createInvoice
+      tags: [financial]
+      summary: Create invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+
+  /financial/invoices/{id}:
+    get:
+      operationId: getInvoice
+      tags: [financial]
+      summary: Get invoice by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "404":
+          description: Not found
+
+  /financial/payments:
+    get:
+      operationId: getPayments
+      tags: [financial]
+      summary: List payments
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: status
+          in: query
+          schema: { type: integer }
+        - name: invoiceId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Payments list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPagedResult"
+    post:
+      operationId: createPayment
+      tags: [financial]
+      summary: Create payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /financial/reports/summary:
+    get:
+      operationId: getFinancialSummary
+      tags: [financial]
+      summary: Get financial summary report
+      parameters:
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Financial summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialSummary"
+
+  /financial/reports/revenue-by-exhibition:
+    get:
+      operationId: getRevenueByExhibition
+      tags: [financial]
+      summary: Get revenue breakdown by exhibition
+      responses:
+        "200":
+          description: Revenue by exhibition
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueByExhibition"
+
+  # ─── Tickets ──────────────────────────────────────────────────────────────────
+  /tickets:
+    get:
+      operationId: getTickets
+      tags: [tickets]
+      summary: List tickets
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { type: integer }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Tickets list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketPagedResult"
+    post:
+      operationId: createTicket
+      tags: [tickets]
+      summary: Create ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+
+  /tickets/{id}:
+    get:
+      operationId: getTicket
+      tags: [tickets]
+      summary: Get ticket by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "404":
+          description: Not found
+    put:
+      operationId: updateTicket
+      tags: [tickets]
+      summary: Update ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+    delete:
+      operationId: deleteTicket
+      tags: [tickets]
+      summary: Delete ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /tickets/{id}/scan:
+    post:
+      operationId: scanTicket
+      tags: [tickets]
+      summary: Scan/validate ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketScanResult"
+
+  # ─── Events ───────────────────────────────────────────────────────────────────
+  /events:
+    get:
+      operationId: getEvents
+      tags: [events]
+      summary: List events
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: exhibitionId
+          in: query
+          schema: { type: integer }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Events list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventPagedResult"
+    post:
+      operationId: createEvent
+      tags: [events]
+      summary: Create event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+
+  /events/{id}:
+    get:
+      operationId: getEvent
+      tags: [events]
+      summary: Get event by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Not found
+    put:
+      operationId: updateEvent
+      tags: [events]
+      summary: Update event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+    delete:
+      operationId: deleteEvent
+      tags: [events]
+      summary: Delete event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
 
+    # ─── Auth ─────────────────────────────────────────────────────────────────
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+
+    LoginResult:
+      type: object
+      properties:
+        token: { type: string }
+        refreshToken: { type: string }
+        expiresAt: { type: string, format: date-time }
+        user:
+          $ref: "#/components/schemas/UserInfo"
+
+    UserInfo:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        fullName: { type: string }
+        email: { type: string }
+        role: { type: string }
+
+    # ─── Dashboard ─────────────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      properties:
+        totalExhibitions: { type: integer }
+        activeExhibitions: { type: integer }
+        totalExhibitors: { type: integer }
+        totalVisitors: { type: integer }
+        totalRevenue: { type: number }
+        pendingReservations: { type: integer }
+        totalBooths: { type: integer }
+        occupiedBooths: { type: integer }
+        upcomingExhibitions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exhibition"
+        recentReservations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reservation"
+        revenueChart:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+
+    ChartDataPoint:
+      type: object
+      properties:
+        label: { type: string }
+        value: { type: number }
+
+    # ─── Exhibitions ───────────────────────────────────────────────────────────
+    Exhibition:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        descriptionAr: { type: ["string", "null"] }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        status: { type: integer, description: "0=Draft,1=Active,2=Completed,3=Cancelled" }
+        venueId: { type: ["integer", "null"] }
+        venueName: { type: ["string", "null"] }
+        totalBooths: { type: integer }
+        availableBooths: { type: integer }
+        totalRevenue: { type: number }
+        imageUrl: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    ExhibitionPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exhibition"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    ExhibitionInput:
+      type: object
+      required: [name, startDate, endDate]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        description: { type: string }
+        descriptionAr: { type: string }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        venueId: { type: integer }
+        status: { type: integer }
+        imageUrl: { type: string }
+
+    ExhibitionUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        description: { type: string }
+        descriptionAr: { type: string }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        venueId: { type: integer }
+        status: { type: integer }
+        imageUrl: { type: string }
+
+    ExhibitionScheduleItem:
+      type: object
+      properties:
+        id: { type: integer }
+        exhibitionId: { type: integer }
+        title: { type: string }
+        titleAr: { type: ["string", "null"] }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        location: { type: ["string", "null"] }
+
+    ExhibitionStats:
+      type: object
+      properties:
+        totalBooths: { type: integer }
+        availableBooths: { type: integer }
+        occupiedBooths: { type: integer }
+        totalExhibitors: { type: integer }
+        totalVisitors: { type: integer }
+        totalRevenue: { type: number }
+        reservationsByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+
+    # ─── Booths ────────────────────────────────────────────────────────────────
+    Booth:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        exhibitionId: { type: integer }
+        exhibitionName: { type: ["string", "null"] }
+        hallId: { type: ["integer", "null"] }
+        hallName: { type: ["string", "null"] }
+        width: { type: number }
+        height: { type: number }
+        area: { type: number }
+        price: { type: number }
+        status: { type: integer, description: "0=Available,1=Reserved,2=Occupied,3=Maintenance" }
+        amenities: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    BoothPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booth"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    BoothInput:
+      type: object
+      required: [number, exhibitionId, width, height, price]
+      properties:
+        number: { type: string }
+        exhibitionId: { type: integer }
+        hallId: { type: integer }
+        width: { type: number }
+        height: { type: number }
+        price: { type: number }
+        status: { type: integer }
+        amenities: { type: string }
+        description: { type: string }
+
+    BoothUpdate:
+      type: object
+      properties:
+        number: { type: string }
+        hallId: { type: integer }
+        width: { type: number }
+        height: { type: number }
+        price: { type: number }
+        status: { type: integer }
+        amenities: { type: string }
+        description: { type: string }
+
+    BoothPriceRule:
+      type: object
+      properties:
+        id: { type: integer }
+        boothId: { type: integer }
+        name: { type: string }
+        discountPercent: { type: number }
+        validFrom: { type: string, format: date-time }
+        validTo: { type: string, format: date-time }
+
+    # ─── Exhibitors ────────────────────────────────────────────────────────────
+    Exhibitor:
+      type: object
+      properties:
+        id: { type: integer }
+        companyName: { type: string }
+        companyNameAr: { type: ["string", "null"] }
+        contactName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        website: { type: ["string", "null"] }
+        industry: { type: ["string", "null"] }
+        country: { type: ["string", "null"] }
+        logoUrl: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    ExhibitorPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exhibitor"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    ExhibitorInput:
+      type: object
+      required: [companyName, contactName, email]
+      properties:
+        companyName: { type: string }
+        companyNameAr: { type: string }
+        contactName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        website: { type: string }
+        industry: { type: string }
+        country: { type: string }
+        logoUrl: { type: string }
+        description: { type: string }
+
+    ExhibitorUpdate:
+      type: object
+      properties:
+        companyName: { type: string }
+        companyNameAr: { type: string }
+        contactName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        website: { type: string }
+        industry: { type: string }
+        country: { type: string }
+        logoUrl: { type: string }
+        description: { type: string }
+
+    ExhibitorProduct:
+      type: object
+      properties:
+        id: { type: integer }
+        exhibitorId: { type: integer }
+        name: { type: string }
+        nameAr: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        price: { type: ["number", "null"] }
+        imageUrl: { type: ["string", "null"] }
+
+    # ─── Visitors ──────────────────────────────────────────────────────────────
+    Visitor:
+      type: object
+      properties:
+        id: { type: integer }
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        nationality: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        jobTitle: { type: ["string", "null"] }
+        exhibitionId: { type: ["integer", "null"] }
+        registrationDate: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    VisitorPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Visitor"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    VisitorInput:
+      type: object
+      required: [fullName, email]
+      properties:
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        nationality: { type: string }
+        company: { type: string }
+        jobTitle: { type: string }
+        exhibitionId: { type: integer }
+
+    VisitorUpdate:
+      type: object
+      properties:
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        nationality: { type: string }
+        company: { type: string }
+        jobTitle: { type: string }
+
+    # ─── Reservations ──────────────────────────────────────────────────────────
+    Reservation:
+      type: object
+      properties:
+        id: { type: integer }
+        exhibitionId: { type: integer }
+        exhibitionName: { type: ["string", "null"] }
+        exhibitorId: { type: integer }
+        exhibitorName: { type: ["string", "null"] }
+        boothId: { type: integer }
+        boothNumber: { type: ["string", "null"] }
+        status: { type: integer, description: "0=Pending,1=Confirmed,2=Cancelled" }
+        totalAmount: { type: number }
+        notes: { type: ["string", "null"] }
+        reservationDate: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    ReservationPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reservation"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    ReservationInput:
+      type: object
+      required: [exhibitionId, exhibitorId, boothId]
+      properties:
+        exhibitionId: { type: integer }
+        exhibitorId: { type: integer }
+        boothId: { type: integer }
+        notes: { type: string }
+        reservationDate: { type: string, format: date-time }
+
+    ReservationUpdate:
+      type: object
+      properties:
+        notes: { type: string }
+        status: { type: integer }
+        reservationDate: { type: string, format: date-time }
+
+    # ─── Venues ────────────────────────────────────────────────────────────────
+    Venue:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: ["string", "null"] }
+        address: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        country: { type: ["string", "null"] }
+        capacity: { type: ["integer", "null"] }
+        phone: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        website: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        imageUrl: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        halls:
+          type: array
+          items:
+            $ref: "#/components/schemas/Hall"
+
+    VenuePagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Venue"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    VenueInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        address: { type: string }
+        city: { type: string }
+        country: { type: string }
+        capacity: { type: integer }
+        phone: { type: string }
+        email: { type: string }
+        website: { type: string }
+        description: { type: string }
+        imageUrl: { type: string }
+
+    VenueUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        address: { type: string }
+        city: { type: string }
+        country: { type: string }
+        capacity: { type: integer }
+        phone: { type: string }
+        email: { type: string }
+        website: { type: string }
+        description: { type: string }
+        imageUrl: { type: string }
+
+    Hall:
+      type: object
+      properties:
+        id: { type: integer }
+        venueId: { type: integer }
+        name: { type: string }
+        nameAr: { type: ["string", "null"] }
+        capacity: { type: ["integer", "null"] }
+        area: { type: ["number", "null"] }
+        description: { type: ["string", "null"] }
+
+    HallInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        capacity: { type: integer }
+        area: { type: number }
+        description: { type: string }
+
+    # ─── Financial ─────────────────────────────────────────────────────────────
+    Invoice:
+      type: object
+      properties:
+        id: { type: integer }
+        invoiceNumber: { type: string }
+        reservationId: { type: ["integer", "null"] }
+        exhibitorId: { type: integer }
+        exhibitorName: { type: ["string", "null"] }
+        exhibitionId: { type: ["integer", "null"] }
+        exhibitionName: { type: ["string", "null"] }
+        amount: { type: number }
+        taxAmount: { type: number }
+        totalAmount: { type: number }
+        status: { type: integer, description: "0=Draft,1=Sent,2=Paid,3=Overdue,4=Cancelled" }
+        dueDate: { type: string, format: date }
+        paidDate: { type: ["string", "null"], format: date }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    InvoicePagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    InvoiceInput:
+      type: object
+      required: [exhibitorId, amount, dueDate]
+      properties:
+        reservationId: { type: integer }
+        exhibitorId: { type: integer }
+        exhibitionId: { type: integer }
+        amount: { type: number }
+        taxAmount: { type: number }
+        dueDate: { type: string, format: date }
+        notes: { type: string }
+
+    Payment:
+      type: object
+      properties:
+        id: { type: integer }
+        invoiceId: { type: integer }
+        invoiceNumber: { type: ["string", "null"] }
+        amount: { type: number }
+        paymentDate: { type: string, format: date-time }
+        method: { type: string, description: "cash, card, transfer, check" }
+        status: { type: integer, description: "0=Pending,1=Completed,2=Failed,3=Refunded" }
+        reference: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    PaymentPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payment"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    PaymentInput:
+      type: object
+      required: [invoiceId, amount, paymentDate, method]
+      properties:
+        invoiceId: { type: integer }
+        amount: { type: number }
+        paymentDate: { type: string, format: date-time }
+        method: { type: string }
+        reference: { type: string }
+        notes: { type: string }
+
+    FinancialSummary:
+      type: object
+      properties:
+        totalRevenue: { type: number }
+        totalPaid: { type: number }
+        totalPending: { type: number }
+        totalOverdue: { type: number }
+        totalInvoices: { type: integer }
+        paidInvoices: { type: integer }
+        pendingInvoices: { type: integer }
+        overdueInvoices: { type: integer }
+        monthlyRevenue:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+
+    RevenueByExhibition:
+      type: object
+      properties:
+        exhibitionId: { type: integer }
+        exhibitionName: { type: string }
+        revenue: { type: number }
+        invoiceCount: { type: integer }
+
+    # ─── Tickets ───────────────────────────────────────────────────────────────
+    Ticket:
+      type: object
+      properties:
+        id: { type: integer }
+        ticketNumber: { type: string }
+        exhibitionId: { type: integer }
+        exhibitionName: { type: ["string", "null"] }
+        visitorId: { type: ["integer", "null"] }
+        visitorName: { type: ["string", "null"] }
+        type: { type: string, description: "general, vip, exhibitor, press" }
+        status: { type: integer, description: "0=Active,1=Used,2=Cancelled,3=Expired" }
+        price: { type: number }
+        issuedAt: { type: string, format: date-time }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date }
+        qrCode: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    TicketPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ticket"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    TicketInput:
+      type: object
+      required: [exhibitionId, type, price, validFrom, validTo]
+      properties:
+        exhibitionId: { type: integer }
+        visitorId: { type: integer }
+        type: { type: string }
+        price: { type: number }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date }
+
+    TicketUpdate:
+      type: object
+      properties:
+        type: { type: string }
+        price: { type: number }
+        status: { type: integer }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date }
+
+    TicketScanResult:
+      type: object
+      properties:
+        valid: { type: boolean }
+        message: { type: string }
+        ticket:
+          $ref: "#/components/schemas/Ticket"
+
+    # ─── Events ────────────────────────────────────────────────────────────────
+    Event:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        titleAr: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        descriptionAr: { type: ["string", "null"] }
+        exhibitionId: { type: ["integer", "null"] }
+        exhibitionName: { type: ["string", "null"] }
+        venueId: { type: ["integer", "null"] }
+        venueName: { type: ["string", "null"] }
+        hallId: { type: ["integer", "null"] }
+        hallName: { type: ["string", "null"] }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        type: { type: string, description: "conference, workshop, seminar, networking" }
+        capacity: { type: ["integer", "null"] }
+        speaker: { type: ["string", "null"] }
+        imageUrl: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    EventPagedResult:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Event"
+        totalCount: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+    EventInput:
+      type: object
+      required: [title, startTime, endTime, type]
+      properties:
+        title: { type: string }
+        titleAr: { type: string }
+        description: { type: string }
+        descriptionAr: { type: string }
+        exhibitionId: { type: integer }
+        venueId: { type: integer }
+        hallId: { type: integer }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        type: { type: string }
+        capacity: { type: integer }
+        speaker: { type: string }
+        imageUrl: { type: string }
+
+    EventUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        titleAr: { type: string }
+        description: { type: string }
+        descriptionAr: { type: string }
+        exhibitionId: { type: integer }
+        venueId: { type: integer }
+        hallId: { type: integer }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        type: { type: string }
+        capacity: { type: integer }
+        speaker: { type: string }
+        imageUrl: { type: string }

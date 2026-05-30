@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "ExpoManager - نظام إدارة المعارض"
+version = "1.0.0"
+id = "artifacts/expo-manager"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18327
+
+[services.development]
+run = "pnpm --filter @workspace/expo-manager run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/expo-manager", "run", "build" ]
+publicDir = "artifacts/expo-manager/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18327"
+BASE_PATH = "/"
