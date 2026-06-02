@@ -1,10 +1,9 @@
 import {
   useGetReservations, getGetReservationsQueryKey,
-  useCreateReservation, useDeleteReservation,
-  useConfirmReservation, useCancelReservation,
+  useCreateReservation, useDeleteReservation, useUpdateReservation,
   useGetExhibitions, getGetExhibitionsQueryKey,
   useGetExhibitors, getGetExhibitorsQueryKey,
-  useGetAvailableBooths, getGetAvailableBoothsQueryKey,
+  useGetExhibitionBooths, getGetExhibitionBoothsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,46 +15,50 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Search, CheckCircle, XCircle, Trash2 } from "lucide-react";
+import { Plus, CheckCircle, XCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-type ReservationForm = { exhibitionId: string; exhibitorId: string; boothId: string; notes: string; reservationDate: string; };
-const emptyForm: ReservationForm = { exhibitionId: "", exhibitorId: "", boothId: "", notes: "", reservationDate: new Date().toISOString().slice(0, 16) };
+type ReservationForm = { exhibitionID: string; exhibitorID: string; boothID: string; notes: string; currencyCode: string; };
+const emptyForm: ReservationForm = { exhibitionID: "", exhibitorID: "", boothID: "", notes: "", currencyCode: "SAR" };
 
 export default function Reservations() {
-  const [search, setSearch] = useState("");
+  const [filterExhibitionId, setFilterExhibitionId] = useState<number | undefined>();
   const [open, setOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [form, setForm] = useState<ReservationForm>(emptyForm);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useGetReservations({ search }, { query: { queryKey: getGetReservationsQueryKey({ search }) } });
+  const reservationParams = filterExhibitionId ? { exhibitionId: filterExhibitionId } : {};
+  const { data, isLoading } = useGetReservations(reservationParams, { query: { queryKey: getGetReservationsQueryKey(reservationParams) } });
   const { data: exhibitionsData } = useGetExhibitions({}, { query: { queryKey: getGetExhibitionsQueryKey({}) } });
   const { data: exhibitorsData } = useGetExhibitors({}, { query: { queryKey: getGetExhibitorsQueryKey({}) } });
-  const { data: boothsData } = useGetAvailableBooths(
-    form.exhibitionId ? { exhibitionId: Number(form.exhibitionId) } : {},
-    { query: { queryKey: getGetAvailableBoothsQueryKey(form.exhibitionId ? { exhibitionId: Number(form.exhibitionId) } : {}) } }
+  const exhibitionIdNum = form.exhibitionID ? Number(form.exhibitionID) : 0;
+  const { data: boothsData } = useGetExhibitionBooths(
+    exhibitionIdNum, {},
+    { query: { enabled: !!form.exhibitionID, queryKey: getGetExhibitionBoothsQueryKey(exhibitionIdNum, {}) } }
   );
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetReservationsQueryKey() });
 
   const createMutation = useCreateReservation({ mutation: { onSuccess: () => { toast({ title: "تم إنشاء الحجز بنجاح" }); invalidate(); setOpen(false); } } });
   const deleteMutation = useDeleteReservation({ mutation: { onSuccess: () => { toast({ title: "تم حذف الحجز" }); invalidate(); setDeleteId(null); } } });
-
-  const confirmMutation = useConfirmReservation({ mutation: { onSuccess: () => { toast({ title: "تم تأكيد الحجز" }); invalidate(); } } });
-  const cancelMutation = useCancelReservation({ mutation: { onSuccess: () => { toast({ title: "تم إلغاء الحجز" }); invalidate(); } } });
+  const updateMutation = useUpdateReservation({ mutation: { onSuccess: () => { toast({ title: "تم تحديث الحجز" }); invalidate(); } } });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createMutation.mutate({ data: { exhibitionId: Number(form.exhibitionId), exhibitorId: Number(form.exhibitorId), boothId: Number(form.boothId), notes: form.notes || undefined, reservationDate: form.reservationDate } });
+    createMutation.mutate({ data: { exhibitionID: Number(form.exhibitionID), exhibitorID: Number(form.exhibitorID), boothID: Number(form.boothID), notes: form.notes || undefined, currencyCode: form.currencyCode || "SAR" } });
   };
 
-  const getStatusBadge = (s?: number) => {
-    const map: Record<number, { label: string; cls: string }> = { 0: { label: "قيد الانتظار", cls: "bg-amber-100 text-amber-800" }, 1: { label: "مؤكد", cls: "bg-emerald-100 text-emerald-800" }, 2: { label: "ملغي", cls: "bg-red-100 text-red-800" } };
-    const item = map[s ?? 0];
-    return <Badge className={`${item?.cls} hover:${item?.cls}`}>{item?.label}</Badge>;
+  const getStatusBadge = (s?: string) => {
+    const map: Record<string, { label: string; cls: string }> = {
+      Pending: { label: "قيد الانتظار", cls: "bg-amber-100 text-amber-800" },
+      Confirmed: { label: "مؤكد", cls: "bg-emerald-100 text-emerald-800" },
+      Cancelled: { label: "ملغي", cls: "bg-red-100 text-red-800" },
+    };
+    const item = map[s ?? "Pending"] ?? { label: s || "قيد الانتظار", cls: "bg-amber-100 text-amber-800" };
+    return <Badge className={`${item.cls} hover:${item.cls}`}>{item.label}</Badge>;
   };
 
   return (
@@ -71,10 +74,16 @@ export default function Reservations() {
       </div>
 
       <div className="flex gap-4 items-center bg-card p-4 rounded-lg border border-border">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="ابحث في الحجوزات..." value={search} onChange={e => setSearch(e.target.value)} className="pl-3 pr-9" />
-        </div>
+        <Select
+          value={filterExhibitionId ? String(filterExhibitionId) : "all"}
+          onValueChange={v => setFilterExhibitionId(v === "all" ? undefined : Number(v))}
+        >
+          <SelectTrigger className="min-w-[220px]"><SelectValue placeholder="تصفية حسب المعرض" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">جميع المعارض</SelectItem>
+            {exhibitionsData?.items?.map(e => <SelectItem key={e.exhibitionID} value={String(e.exhibitionID)}>{e.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
@@ -93,21 +102,21 @@ export default function Reservations() {
           <TableBody>
             {isLoading ? [1,2,3,4,5].map(i => (
               <TableRow key={i}><TableCell colSpan={7}><Skeleton className="h-10 w-full" /></TableCell></TableRow>
-            )) : data?.data?.length ? data.data.map((res) => (
-              <TableRow key={res.id} className="hover:bg-secondary/20">
+            )) : data?.items?.length ? data.items.map((res) => (
+              <TableRow key={res.reservationID} className="hover:bg-secondary/20">
                 <TableCell className="font-medium text-indigo-600">{res.boothNumber}</TableCell>
                 <TableCell>{res.exhibitionName}</TableCell>
                 <TableCell>{res.exhibitorName}</TableCell>
-                <TableCell>{new Date(res.reservationDate!).toLocaleDateString('ar-SA')}</TableCell>
-                <TableCell>{res.totalAmount?.toLocaleString()} ر.س</TableCell>
+                <TableCell>{res.reservationDate ? new Date(res.reservationDate).toLocaleDateString('ar-SA') : "-"}</TableCell>
+                <TableCell>{res.totalAmount?.toLocaleString()} {res.currencyCode || "ر.س"}</TableCell>
                 <TableCell>{getStatusBadge(res.status)}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    {res.status === 0 && <>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 hover:bg-emerald-50" onClick={() => confirmMutation.mutate({ id: res.id! })} disabled={confirmMutation.isPending}><CheckCircle className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600 hover:bg-amber-50" onClick={() => cancelMutation.mutate({ id: res.id! })} disabled={cancelMutation.isPending}><XCircle className="h-4 w-4" /></Button>
+                    {res.status === "Pending" && <>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 hover:bg-emerald-50" title="تأكيد" onClick={() => updateMutation.mutate({ reservationId: res.reservationID!, data: { status: "Confirmed" } })} disabled={updateMutation.isPending}><CheckCircle className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600 hover:bg-amber-50" title="إلغاء" onClick={() => updateMutation.mutate({ reservationId: res.reservationID!, data: { status: "Cancelled" } })} disabled={updateMutation.isPending}><XCircle className="h-4 w-4" /></Button>
                     </>}
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-red-50" onClick={() => setDeleteId(res.id!)}><Trash2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-red-50" onClick={() => setDeleteId(res.reservationID!)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -127,34 +136,30 @@ export default function Reservations() {
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             <div className="space-y-1">
               <Label>المعرض <span className="text-destructive">*</span></Label>
-              <Select value={form.exhibitionId} onValueChange={v => setForm(p => ({ ...p, exhibitionId: v, boothId: "" }))}>
+              <Select value={form.exhibitionID} onValueChange={v => setForm(p => ({ ...p, exhibitionID: v, boothID: "" }))}>
                 <SelectTrigger><SelectValue placeholder="اختر المعرض" /></SelectTrigger>
                 <SelectContent>
-                  {exhibitionsData?.data?.map(e => <SelectItem key={e.id} value={String(e.id)}>{e.nameAr || e.name}</SelectItem>)}
+                  {exhibitionsData?.items?.map(e => <SelectItem key={e.exhibitionID} value={String(e.exhibitionID)}>{e.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
               <Label>العارض <span className="text-destructive">*</span></Label>
-              <Select value={form.exhibitorId} onValueChange={v => setForm(p => ({ ...p, exhibitorId: v }))}>
+              <Select value={form.exhibitorID} onValueChange={v => setForm(p => ({ ...p, exhibitorID: v }))}>
                 <SelectTrigger><SelectValue placeholder="اختر العارض" /></SelectTrigger>
                 <SelectContent>
-                  {exhibitorsData?.data?.map(e => <SelectItem key={e.id} value={String(e.id)}>{e.companyNameAr || e.companyName}</SelectItem>)}
+                  {exhibitorsData?.items?.map(e => <SelectItem key={e.exhibitorID} value={String(e.exhibitorID)}>{e.companyName}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>الجناح المتاح <span className="text-destructive">*</span></Label>
-              <Select value={form.boothId} onValueChange={v => setForm(p => ({ ...p, boothId: v }))} disabled={!form.exhibitionId}>
-                <SelectTrigger><SelectValue placeholder={form.exhibitionId ? "اختر الجناح" : "اختر المعرض أولاً"} /></SelectTrigger>
+              <Label>الجناح <span className="text-destructive">*</span></Label>
+              <Select value={form.boothID} onValueChange={v => setForm(p => ({ ...p, boothID: v }))} disabled={!form.exhibitionID}>
+                <SelectTrigger><SelectValue placeholder={form.exhibitionID ? "اختر الجناح" : "اختر المعرض أولاً"} /></SelectTrigger>
                 <SelectContent>
-                  {boothsData?.map((b: any) => <SelectItem key={b.id} value={String(b.id)}>جناح {b.number} — {b.area} م² — {b.price?.toLocaleString()} ر.س</SelectItem>)}
+                  {boothsData?.items?.map((b) => <SelectItem key={b.boothID} value={String(b.boothID)}>جناح {b.boothNumber} — {b.currentAreaSqM} م²</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-1">
-              <Label>تاريخ الحجز</Label>
-              <Input type="datetime-local" value={form.reservationDate} onChange={e => setForm(p => ({ ...p, reservationDate: e.target.value }))} />
             </div>
             <div className="space-y-1">
               <Label>ملاحظات</Label>
@@ -162,7 +167,7 @@ export default function Reservations() {
             </div>
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
-              <Button type="submit" disabled={createMutation.isPending || !form.exhibitionId || !form.exhibitorId || !form.boothId} className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
+              <Button type="submit" disabled={createMutation.isPending || !form.exhibitionID || !form.exhibitorID || !form.boothID} className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
                 {createMutation.isPending ? "جارٍ الحجز..." : "تأكيد الحجز"}
               </Button>
             </DialogFooter>
@@ -178,7 +183,7 @@ export default function Reservations() {
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row-reverse gap-2">
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ id: deleteId! })} disabled={deleteMutation.isPending}>
+            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ reservationId: deleteId! })} disabled={deleteMutation.isPending}>
               {deleteMutation.isPending ? "جارٍ الحذف..." : "تأكيد الحذف"}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,5 +1,5 @@
 import { useAuth } from "@/lib/auth";
-import { useLogin } from "@workspace/api-client-react";
+import { useAuthLogin } from "@workspace/api-client-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,18 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Store } from "lucide-react";
 
 export default function Login() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { setToken } = useAuth();
   const [, setLocation] = useLocation();
-  const login = useLogin();
+  const login = useAuthLogin();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    login.mutate({ data: { username, password } }, {
+    login.mutate({ data: { email, password } }, {
       onSuccess: (data) => {
-        if (data.token) {
-          setToken(data.token);
+        if (data.accessToken) {
+          setToken(data.accessToken);
           setLocation("/dashboard");
         }
       }
@@ -40,8 +40,8 @@ export default function Login() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">اسم المستخدم</Label>
-              <Input id="username" value={username} onChange={e => setUsername(e.target.value)} required />
+              <Label htmlFor="email">البريد الإلكتروني</Label>
+              <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required dir="ltr" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">كلمة المرور</Label>

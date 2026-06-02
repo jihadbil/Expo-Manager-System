@@ -1,14 +1,12 @@
 import {
   useGetVisitors, getGetVisitorsQueryKey,
   useCreateVisitor, useUpdateVisitor, useDeleteVisitor,
-  useGetExhibitions, getGetExhibitionsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,8 +14,8 @@ import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-type VisitorForm = { fullName: string; email: string; phone: string; nationality: string; company: string; jobTitle: string; exhibitionId: string; };
-const emptyForm: VisitorForm = { fullName: "", email: "", phone: "", nationality: "", company: "", jobTitle: "", exhibitionId: "" };
+type VisitorForm = { fullName: string; email: string; phone: string; nationality: string; visitorType: string; };
+const emptyForm: VisitorForm = { fullName: "", email: "", phone: "", nationality: "", visitorType: "" };
 
 export default function Visitors() {
   const [search, setSearch] = useState("");
@@ -29,7 +27,6 @@ export default function Visitors() {
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useGetVisitors({ search }, { query: { queryKey: getGetVisitorsQueryKey({ search }) } });
-  const { data: exhibitionsData } = useGetExhibitions({}, { query: { queryKey: getGetExhibitionsQueryKey({}) } });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetVisitorsQueryKey() });
 
@@ -39,14 +36,20 @@ export default function Visitors() {
 
   const openCreate = () => { setForm(emptyForm); setEditId(null); setOpen(true); };
   const openEdit = (v: any) => {
-    setForm({ fullName: v.fullName || "", email: v.email || "", phone: v.phone || "", nationality: v.nationality || "", company: v.company || "", jobTitle: v.jobTitle || "", exhibitionId: String(v.exhibitionId ?? "") });
-    setEditId(v.id!); setOpen(true);
+    setForm({ fullName: v.fullName || "", email: v.email || "", phone: v.phone || "", nationality: v.nationality || "", visitorType: v.visitorType || "" });
+    setEditId(v.visitorID!); setOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { fullName: form.fullName, email: form.email, phone: form.phone || undefined, nationality: form.nationality || undefined, company: form.company || undefined, jobTitle: form.jobTitle || undefined, exhibitionId: form.exhibitionId ? Number(form.exhibitionId) : undefined };
-    if (editId) updateMutation.mutate({ id: editId, data: payload });
+    const payload = {
+      fullName: form.fullName,
+      email: form.email || undefined,
+      phone: form.phone || undefined,
+      nationality: form.nationality || undefined,
+      visitorType: form.visitorType || undefined,
+    };
+    if (editId) updateMutation.mutate({ visitorId: editId, data: payload });
     else createMutation.mutate({ data: payload });
   };
 
@@ -79,7 +82,7 @@ export default function Visitors() {
               <TableHead className="text-right font-semibold">الاسم</TableHead>
               <TableHead className="text-right font-semibold">البريد الإلكتروني</TableHead>
               <TableHead className="text-right font-semibold">رقم الجوال</TableHead>
-              <TableHead className="text-right font-semibold">الشركة</TableHead>
+              <TableHead className="text-right font-semibold">الجنسية</TableHead>
               <TableHead className="text-right font-semibold">تاريخ التسجيل</TableHead>
               <TableHead className="text-right font-semibold">الإجراءات</TableHead>
             </TableRow>
@@ -87,17 +90,17 @@ export default function Visitors() {
           <TableBody>
             {isLoading ? [1,2,3,4,5].map(i => (
               <TableRow key={i}><TableCell colSpan={6}><Skeleton className="h-10 w-full" /></TableCell></TableRow>
-            )) : data?.data?.length ? data.data.map((v) => (
-              <TableRow key={v.id} className="hover:bg-secondary/20">
+            )) : data?.items?.length ? data.items.map((v) => (
+              <TableRow key={v.visitorID} className="hover:bg-secondary/20">
                 <TableCell className="font-medium">{v.fullName}</TableCell>
-                <TableCell dir="ltr" className="text-right">{v.email}</TableCell>
+                <TableCell dir="ltr" className="text-right">{v.email || "-"}</TableCell>
                 <TableCell dir="ltr" className="text-right">{v.phone || "-"}</TableCell>
-                <TableCell>{v.company || "-"}</TableCell>
-                <TableCell>{new Date(v.registrationDate!).toLocaleDateString('ar-SA')}</TableCell>
+                <TableCell>{v.nationality || "-"}</TableCell>
+                <TableCell>{v.registeredAt ? new Date(v.registeredAt).toLocaleDateString('ar-SA') : v.createdAt ? new Date(v.createdAt).toLocaleDateString('ar-SA') : "-"}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-indigo-600 hover:bg-indigo-50" onClick={() => openEdit(v)}><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-red-50" onClick={() => setDeleteId(v.id!)}><Trash2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-red-50" onClick={() => setDeleteId(v.visitorID!)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -121,8 +124,8 @@ export default function Visitors() {
                 <Input value={form.fullName} onChange={f("fullName")} placeholder="الاسم الكامل" required />
               </div>
               <div className="space-y-1">
-                <Label>البريد الإلكتروني <span className="text-destructive">*</span></Label>
-                <Input type="email" value={form.email} onChange={f("email")} placeholder="email@example.com" dir="ltr" required />
+                <Label>البريد الإلكتروني</Label>
+                <Input type="email" value={form.email} onChange={f("email")} placeholder="email@example.com" dir="ltr" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -135,24 +138,9 @@ export default function Visitors() {
                 <Input value={form.nationality} onChange={f("nationality")} placeholder="سعودي" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label>الشركة / الجهة</Label>
-                <Input value={form.company} onChange={f("company")} placeholder="اسم الشركة" />
-              </div>
-              <div className="space-y-1">
-                <Label>المسمى الوظيفي</Label>
-                <Input value={form.jobTitle} onChange={f("jobTitle")} placeholder="مدير تسويق" />
-              </div>
-            </div>
             <div className="space-y-1">
-              <Label>المعرض</Label>
-              <Select value={form.exhibitionId} onValueChange={v => setForm(p => ({ ...p, exhibitionId: v }))}>
-                <SelectTrigger><SelectValue placeholder="اختر المعرض" /></SelectTrigger>
-                <SelectContent>
-                  {exhibitionsData?.data?.map(e => <SelectItem key={e.id} value={String(e.id)}>{e.nameAr || e.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Label>نوع الزائر</Label>
+              <Input value={form.visitorType} onChange={f("visitorType")} placeholder="عام / مختص / صحفي" />
             </div>
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
@@ -172,7 +160,7 @@ export default function Visitors() {
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row-reverse gap-2">
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ id: deleteId! })} disabled={deleteMutation.isPending}>
+            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ visitorId: deleteId! })} disabled={deleteMutation.isPending}>
               {deleteMutation.isPending ? "جارٍ الحذف..." : "تأكيد الحذف"}
             </AlertDialogAction>
           </AlertDialogFooter>

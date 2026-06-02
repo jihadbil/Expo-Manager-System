@@ -1,7 +1,7 @@
 import {
   useGetVenues, getGetVenuesQueryKey,
   useCreateVenue, useUpdateVenue, useDeleteVenue,
-  useGetVenueHalls, getGetVenueHallsQueryKey,
+  useGetHallsByVenue, getGetHallsByVenueQueryKey,
   useCreateHall,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,18 +18,18 @@ import { Plus, Search, MapPin, Users, LayoutDashboard, Pencil, Trash2 } from "lu
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-type VenueForm = { name: string; nameAr: string; address: string; city: string; country: string; capacity: string; phone: string; email: string; website: string; };
-type HallForm = { name: string; nameAr: string; capacity: string; area: string; };
-const emptyVenue: VenueForm = { name: "", nameAr: "", address: "", city: "", country: "", capacity: "", phone: "", email: "", website: "" };
-const emptyHall: HallForm = { name: "", nameAr: "", capacity: "", area: "" };
+type VenueForm = { name: string; address: string; city: string; country: string; totalCapacity: string; };
+type HallForm = { hallName: string; capacity: string; areaSqM: string; floor: string; };
+const emptyVenue: VenueForm = { name: "", address: "", city: "", country: "", totalCapacity: "" };
+const emptyHall: HallForm = { hallName: "", capacity: "", areaSqM: "", floor: "" };
 
 function HallsSection({ venueId }: { venueId: number }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<HallForm>(emptyHall);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: halls } = useGetVenueHalls(venueId, { query: { queryKey: getGetVenueHallsQueryKey(venueId) } });
-  const createHall = useCreateHall({ mutation: { onSuccess: () => { toast({ title: "تم إضافة القاعة" }); queryClient.invalidateQueries({ queryKey: getGetVenueHallsQueryKey(venueId) }); queryClient.invalidateQueries({ queryKey: getGetVenuesQueryKey() }); setOpen(false); setForm(emptyHall); } } });
+  const { data: halls } = useGetHallsByVenue(venueId, { query: { queryKey: getGetHallsByVenueQueryKey(venueId) } });
+  const createHall = useCreateHall({ mutation: { onSuccess: () => { toast({ title: "تم إضافة القاعة" }); queryClient.invalidateQueries({ queryKey: getGetHallsByVenueQueryKey(venueId) }); queryClient.invalidateQueries({ queryKey: getGetVenuesQueryKey() }); setOpen(false); setForm(emptyHall); } } });
   const f = (k: keyof HallForm) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(p => ({ ...p, [k]: e.target.value }));
 
   return (
@@ -43,8 +43,8 @@ function HallsSection({ venueId }: { venueId: number }) {
         </h4>
         <div className="flex flex-wrap gap-2">
           {halls?.length ? halls.map(h => (
-            <Badge key={h.id} variant="secondary" className="font-normal border-indigo-100 bg-indigo-50 text-indigo-700">
-              {h.nameAr || h.name}{h.capacity ? ` - ${h.capacity} شخص` : ""}
+            <Badge key={h.hallID} variant="secondary" className="font-normal border-indigo-100 bg-indigo-50 text-indigo-700">
+              {h.hallName}{h.capacity ? ` - ${h.capacity} شخص` : ""}
             </Badge>
           )) : <span className="text-xs text-muted-foreground">لا توجد قاعات مضافة</span>}
         </div>
@@ -55,14 +55,17 @@ function HallsSection({ venueId }: { venueId: number }) {
             <DialogTitle>إضافة قاعة جديدة</DialogTitle>
             <DialogDescription>أدخل بيانات القاعة</DialogDescription>
           </DialogHeader>
-          <form onSubmit={e => { e.preventDefault(); createHall.mutate({ id: venueId, data: { name: form.name, nameAr: form.nameAr || undefined, capacity: form.capacity ? Number(form.capacity) : undefined, area: form.area ? Number(form.area) : undefined } }); }} className="space-y-4 pt-2">
+          <form onSubmit={e => {
+            e.preventDefault();
+            createHall.mutate({ data: { venueID: venueId, hallName: form.hallName, capacity: form.capacity ? Number(form.capacity) : undefined, areaSqM: form.areaSqM ? Number(form.areaSqM) : undefined, floor: form.floor || undefined } });
+          }} className="space-y-4 pt-2">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1"><Label>اسم القاعة <span className="text-destructive">*</span></Label><Input value={form.name} onChange={f("name")} placeholder="Hall A" required /></div>
-              <div className="space-y-1"><Label>الاسم بالعربية</Label><Input value={form.nameAr} onChange={f("nameAr")} placeholder="قاعة أ" /></div>
+              <div className="space-y-1"><Label>اسم القاعة <span className="text-destructive">*</span></Label><Input value={form.hallName} onChange={f("hallName")} placeholder="Hall A" required /></div>
+              <div className="space-y-1"><Label>الدور / الطابق</Label><Input value={form.floor} onChange={f("floor")} placeholder="الدور الأول" /></div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1"><Label>السعة</Label><Input type="number" value={form.capacity} onChange={f("capacity")} placeholder="500" /></div>
-              <div className="space-y-1"><Label>المساحة (م²)</Label><Input type="number" value={form.area} onChange={f("area")} placeholder="1000" /></div>
+              <div className="space-y-1"><Label>المساحة (م²)</Label><Input type="number" value={form.areaSqM} onChange={f("areaSqM")} placeholder="1000" /></div>
             </div>
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
@@ -97,14 +100,14 @@ export default function Venues() {
 
   const openCreate = () => { setForm(emptyVenue); setEditId(null); setOpen(true); };
   const openEdit = (v: any) => {
-    setForm({ name: v.name || "", nameAr: v.nameAr || "", address: v.address || "", city: v.city || "", country: v.country || "", capacity: String(v.capacity ?? ""), phone: v.phone || "", email: v.email || "", website: v.website || "" });
-    setEditId(v.id!); setOpen(true);
+    setForm({ name: v.name || "", address: v.address || "", city: v.city || "", country: v.country || "", totalCapacity: String(v.totalCapacity ?? "") });
+    setEditId(v.venueID!); setOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { name: form.name, nameAr: form.nameAr || undefined, address: form.address || undefined, city: form.city || undefined, country: form.country || undefined, capacity: form.capacity ? Number(form.capacity) : undefined, phone: form.phone || undefined, email: form.email || undefined, website: form.website || undefined };
-    if (editId) updateMutation.mutate({ id: editId, data: payload });
+    const payload = { name: form.name, address: form.address || undefined, city: form.city || undefined, country: form.country || undefined, totalCapacity: form.totalCapacity ? Number(form.totalCapacity) : undefined };
+    if (editId) updateMutation.mutate({ venueId: editId, data: payload });
     else createMutation.mutate({ data: payload });
   };
 
@@ -134,34 +137,34 @@ export default function Venues() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1,2,3].map(i => <Skeleton key={i} className="h-64 rounded-xl" />)}
         </div>
-      ) : data?.data?.length ? (
+      ) : data?.items?.length ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.data.map((venue) => (
-            <Card key={venue.id} className="overflow-hidden hover:border-indigo-200 transition-colors">
+          {data.items.map((venue) => (
+            <Card key={venue.venueID} className="overflow-hidden hover:border-indigo-200 transition-colors">
               <CardHeader className="bg-secondary/30 pb-4">
                 <CardTitle className="text-xl flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-indigo-500" />{venue.nameAr || venue.name}
+                  <MapPin className="w-5 h-5 text-indigo-500" />{venue.name}
                 </CardTitle>
                 {(venue.city || venue.country) && (
                   <CardDescription>{[venue.city, venue.country].filter(Boolean).join(", ")}</CardDescription>
                 )}
               </CardHeader>
               <CardContent className="pt-4 space-y-4">
-                {venue.capacity && (
+                {venue.totalCapacity && (
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <span className="flex items-center gap-2"><Users className="w-4 h-4" /> السعة الإجمالية:</span>
-                    <span className="font-semibold text-foreground">{venue.capacity.toLocaleString()} شخص</span>
+                    <span className="font-semibold text-foreground">{venue.totalCapacity.toLocaleString()} شخص</span>
                   </div>
                 )}
-                <HallsSection venueId={venue.id!} />
+                <HallsSection venueId={venue.venueID!} />
                 <div className="border-t border-border pt-3 flex gap-2">
-                  <Button variant="outline" size="sm" className="flex-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50 text-xs" onClick={() => navigate(`/venues/${venue.id}`)}>
+                  <Button variant="outline" size="sm" className="flex-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50 text-xs" onClick={() => navigate(`/venues/${venue.venueID}`)}>
                     التفاصيل
                   </Button>
                   <Button variant="ghost" size="sm" className="text-indigo-600 hover:bg-indigo-50 px-3" onClick={() => openEdit(venue)}>
                     <Pencil className="w-3 h-3" />
                   </Button>
-                  <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 px-3" onClick={() => setDeleteId(venue.id!)}>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 px-3" onClick={() => setDeleteId(venue.venueID!)}>
                     <Trash2 className="w-3 h-3" />
                   </Button>
                 </div>
@@ -184,21 +187,13 @@ export default function Venues() {
             <DialogDescription>أدخل بيانات الموقع أدناه</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1"><Label>اسم الموقع <span className="text-destructive">*</span></Label><Input value={form.name} onChange={f("name")} placeholder="Venue Name" required /></div>
-              <div className="space-y-1"><Label>الاسم بالعربية</Label><Input value={form.nameAr} onChange={f("nameAr")} placeholder="اسم الموقع" /></div>
-            </div>
+            <div className="space-y-1"><Label>اسم الموقع <span className="text-destructive">*</span></Label><Input value={form.name} onChange={f("name")} placeholder="Venue Name" required /></div>
             <div className="space-y-1"><Label>العنوان</Label><Input value={form.address} onChange={f("address")} placeholder="العنوان التفصيلي" /></div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1"><Label>المدينة</Label><Input value={form.city} onChange={f("city")} placeholder="الرياض" /></div>
               <div className="space-y-1"><Label>الدولة</Label><Input value={form.country} onChange={f("country")} placeholder="المملكة العربية السعودية" /></div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-1"><Label>الطاقة الاستيعابية</Label><Input type="number" value={form.capacity} onChange={f("capacity")} placeholder="5000" /></div>
-              <div className="space-y-1"><Label>الهاتف</Label><Input value={form.phone} onChange={f("phone")} placeholder="+966 11 XXX" dir="ltr" /></div>
-              <div className="space-y-1"><Label>البريد الإلكتروني</Label><Input type="email" value={form.email} onChange={f("email")} placeholder="venue@email.com" dir="ltr" /></div>
-            </div>
-            <div className="space-y-1"><Label>الموقع الإلكتروني</Label><Input value={form.website} onChange={f("website")} placeholder="https://venue.com" dir="ltr" /></div>
+            <div className="space-y-1"><Label>الطاقة الاستيعابية</Label><Input type="number" value={form.totalCapacity} onChange={f("totalCapacity")} placeholder="5000" /></div>
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
               <Button type="submit" disabled={isPending} className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
@@ -217,7 +212,7 @@ export default function Venues() {
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row-reverse gap-2">
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ id: deleteId! })} disabled={deleteMutation.isPending}>
+            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ venueId: deleteId! })} disabled={deleteMutation.isPending}>
               {deleteMutation.isPending ? "جارٍ الحذف..." : "تأكيد الحذف"}
             </AlertDialogAction>
           </AlertDialogFooter>

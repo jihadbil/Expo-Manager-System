@@ -19,10 +19,10 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 type ExhibitionForm = {
-  name: string; nameAr: string; startDate: string; endDate: string;
-  status: string; venueId: string; description: string;
+  name: string; startDate: string; endDate: string;
+  status: string; venueID: string; description: string;
 };
-const emptyForm: ExhibitionForm = { name: "", nameAr: "", startDate: "", endDate: "", status: "0", venueId: "", description: "" };
+const emptyForm: ExhibitionForm = { name: "", startDate: "", endDate: "", status: "Draft", venueID: "", description: "" };
 
 export default function Exhibitions() {
   const [search, setSearch] = useState("");
@@ -46,37 +46,38 @@ export default function Exhibitions() {
   const openCreate = () => { setForm(emptyForm); setEditId(null); setOpen(true); };
   const openEdit = (exh: any) => {
     setForm({
-      name: exh.name || "", nameAr: exh.nameAr || "",
+      name: exh.name || "",
       startDate: exh.startDate?.slice(0, 16) || "", endDate: exh.endDate?.slice(0, 16) || "",
-      status: String(exh.status ?? 0), venueId: String(exh.venueId ?? ""), description: exh.description || "",
+      status: exh.status || "Draft", venueID: String(exh.venueID ?? ""), description: exh.description || "",
     });
-    setEditId(exh.id!); setOpen(true);
+    setEditId(exh.exhibitionID!); setOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
-      name: form.name, nameAr: form.nameAr || undefined,
-      startDate: form.startDate, endDate: form.endDate,
-      status: Number(form.status),
-      venueId: form.venueId ? Number(form.venueId) : undefined,
+      name: form.name,
+      startDate: form.startDate,
+      endDate: form.endDate,
+      status: form.status || undefined,
+      venueID: form.venueID ? Number(form.venueID) : undefined,
       description: form.description || undefined,
     };
-    if (editId) updateMutation.mutate({ id: editId, data: payload });
+    if (editId) updateMutation.mutate({ exhibitionId: editId, data: payload });
     else createMutation.mutate({ data: payload });
   };
 
   const f = (k: keyof ExhibitionForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(p => ({ ...p, [k]: e.target.value }));
 
-  const getStatusBadge = (status?: number) => {
-    const map: Record<number, { label: string; cls: string }> = {
-      0: { label: "مسودة", cls: "bg-gray-100 text-gray-800" },
-      1: { label: "نشط", cls: "bg-emerald-100 text-emerald-800" },
-      2: { label: "مكتمل", cls: "bg-blue-100 text-blue-800" },
-      3: { label: "ملغي", cls: "bg-red-100 text-red-800" },
+  const getStatusBadge = (status?: string) => {
+    const map: Record<string, { label: string; cls: string }> = {
+      Draft: { label: "مسودة", cls: "bg-gray-100 text-gray-800" },
+      Active: { label: "نشط", cls: "bg-emerald-100 text-emerald-800" },
+      Completed: { label: "مكتمل", cls: "bg-blue-100 text-blue-800" },
+      Cancelled: { label: "ملغي", cls: "bg-red-100 text-red-800" },
     };
-    const s = map[status ?? 0];
-    return <Badge variant="outline" className={s?.cls}>{s?.label}</Badge>;
+    const s = map[status ?? "Draft"] ?? { label: status || "مسودة", cls: "bg-gray-100 text-gray-800" };
+    return <Badge variant="outline" className={s.cls}>{s.label}</Badge>;
   };
 
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -101,14 +102,14 @@ export default function Exhibitions() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-64 rounded-xl" />)}
         </div>
-      ) : data?.data?.length ? (
+      ) : data?.items?.length ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.data.map((exh) => (
-            <Card key={exh.id} className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
+          {data.items.map((exh) => (
+            <Card key={exh.exhibitionID} className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
               <div className="h-2 bg-gradient-to-r from-indigo-500 to-purple-500" />
               <CardHeader className="pb-2">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-lg">{exh.nameAr || exh.name}</CardTitle>
+                  <CardTitle className="text-lg">{exh.name}</CardTitle>
                   {getStatusBadge(exh.status)}
                 </div>
                 <CardDescription className="flex items-center gap-1 mt-1 text-xs">
@@ -128,19 +129,19 @@ export default function Exhibitions() {
                   </div>
                   <div className="flex flex-col items-center p-2 bg-secondary/30 rounded flex-1 mr-1">
                     <Users className="w-4 h-4 text-gray-500 mb-1" />
-                    <span className="font-semibold text-emerald-600">{exh.availableBooths || 0}</span>
+                    <span className="font-semibold text-emerald-600">{(exh.totalBooths || 0) - (exh.reservedBooths || 0)}</span>
                     <span className="text-[10px] text-muted-foreground">متاح</span>
                   </div>
                 </div>
               </CardContent>
               <CardFooter className="pt-0 border-t border-border mt-2 flex gap-2 p-4">
-                <Button variant="outline" size="sm" className="flex-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50" onClick={() => navigate(`/exhibitions/${exh.id}`)}>
+                <Button variant="outline" size="sm" className="flex-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50" onClick={() => navigate(`/exhibitions/${exh.exhibitionID}`)}>
                   التفاصيل
                 </Button>
                 <Button variant="ghost" size="sm" className="text-indigo-600 hover:bg-indigo-50 px-3" onClick={() => openEdit(exh)}>
                   <Pencil className="w-3 h-3" />
                 </Button>
-                <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 px-3" onClick={() => setDeleteId(exh.id!)}>
+                <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 px-3" onClick={() => setDeleteId(exh.exhibitionID!)}>
                   <Trash2 className="w-3 h-3" />
                 </Button>
               </CardFooter>
@@ -155,7 +156,6 @@ export default function Exhibitions() {
         </div>
       )}
 
-      {/* Create / Edit Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg" dir="rtl">
           <DialogHeader>
@@ -163,15 +163,9 @@ export default function Exhibitions() {
             <DialogDescription>أدخل بيانات المعرض أدناه</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label>اسم المعرض <span className="text-destructive">*</span></Label>
-                <Input value={form.name} onChange={f("name")} placeholder="اسم المعرض بالإنجليزية" required />
-              </div>
-              <div className="space-y-1">
-                <Label>الاسم بالعربية</Label>
-                <Input value={form.nameAr} onChange={f("nameAr")} placeholder="اسم المعرض بالعربية" />
-              </div>
+            <div className="space-y-1">
+              <Label>اسم المعرض <span className="text-destructive">*</span></Label>
+              <Input value={form.name} onChange={f("name")} placeholder="اسم المعرض" required />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -189,20 +183,20 @@ export default function Exhibitions() {
                 <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0">مسودة</SelectItem>
-                    <SelectItem value="1">نشط</SelectItem>
-                    <SelectItem value="2">مكتمل</SelectItem>
-                    <SelectItem value="3">ملغي</SelectItem>
+                    <SelectItem value="Draft">مسودة</SelectItem>
+                    <SelectItem value="Active">نشط</SelectItem>
+                    <SelectItem value="Completed">مكتمل</SelectItem>
+                    <SelectItem value="Cancelled">ملغي</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
                 <Label>الموقع</Label>
-                <Select value={form.venueId} onValueChange={v => setForm(p => ({ ...p, venueId: v }))}>
+                <Select value={form.venueID} onValueChange={v => setForm(p => ({ ...p, venueID: v }))}>
                   <SelectTrigger><SelectValue placeholder="اختر الموقع" /></SelectTrigger>
                   <SelectContent>
-                    {venuesData?.data?.map(v => (
-                      <SelectItem key={v.id} value={String(v.id)}>{v.nameAr || v.name}</SelectItem>
+                    {venuesData?.items?.map(v => (
+                      <SelectItem key={v.venueID} value={String(v.venueID)}>{v.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -222,7 +216,6 @@ export default function Exhibitions() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation */}
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
@@ -231,7 +224,7 @@ export default function Exhibitions() {
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row-reverse gap-2">
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ id: deleteId! })} disabled={deleteMutation.isPending}>
+            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ exhibitionId: deleteId! })} disabled={deleteMutation.isPending}>
               {deleteMutation.isPending ? "جارٍ الحذف..." : "تأكيد الحذف"}
             </AlertDialogAction>
           </AlertDialogFooter>

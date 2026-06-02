@@ -34,7 +34,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api", router);
 
 // Proxy all remaining /api/* requests to the external .NET backend
-const externalApiUrl = process.env.EXPO_API_URL || "https://localhost:7111";
+const externalApiUrl = process.env.EXPO_API_URL || "https://localhost:7144";
 
 app.use(
   "/api",

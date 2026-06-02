@@ -13,15 +13,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-type BoothForm = { number: string; exhibitionId: string; width: string; height: string; price: string; status: string; amenities: string; description: string; };
-const emptyForm: BoothForm = { number: "", exhibitionId: "", width: "", height: "", price: "", status: "0", amenities: "", description: "" };
+type BoothForm = { boothNumber: string; hallID: string; exhibitionID: string; boothType: string; currentAreaSqM: string; status: string; };
+const emptyForm: BoothForm = { boothNumber: "", hallID: "", exhibitionID: "", boothType: "", currentAreaSqM: "", status: "Available" };
 
 export default function Booths() {
-  const [search, setSearch] = useState("");
+  const [filterExhibitionId, setFilterExhibitionId] = useState<number | undefined>();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -29,7 +29,8 @@ export default function Booths() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useGetBooths({ search }, { query: { queryKey: getGetBoothsQueryKey({ search }) } });
+  const boothParams = filterExhibitionId ? { exhibitionId: filterExhibitionId } : {};
+  const { data, isLoading } = useGetBooths(boothParams, { query: { queryKey: getGetBoothsQueryKey(boothParams) } });
   const { data: exhibitionsData } = useGetExhibitions({}, { query: { queryKey: getGetExhibitionsQueryKey({}) } });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetBoothsQueryKey() });
@@ -40,23 +41,30 @@ export default function Booths() {
 
   const openCreate = () => { setForm(emptyForm); setEditId(null); setOpen(true); };
   const openEdit = (b: any) => {
-    setForm({ number: b.number || "", exhibitionId: String(b.exhibitionId ?? ""), width: String(b.width ?? ""), height: String(b.height ?? ""), price: String(b.price ?? ""), status: String(b.status ?? 0), amenities: b.amenities || "", description: b.description || "" });
-    setEditId(b.id!); setOpen(true);
+    setForm({ boothNumber: b.boothNumber || "", hallID: String(b.hallID ?? ""), exhibitionID: String(b.exhibitionID ?? ""), boothType: b.boothType || "", currentAreaSqM: String(b.currentAreaSqM ?? ""), status: b.status || "Available" });
+    setEditId(b.boothID!); setOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { number: form.number, exhibitionId: Number(form.exhibitionId), width: Number(form.width), height: Number(form.height), price: Number(form.price), status: Number(form.status), amenities: form.amenities || undefined, description: form.description || undefined };
-    if (editId) updateMutation.mutate({ id: editId, data: payload });
-    else createMutation.mutate({ data: payload });
+    if (editId) {
+      updateMutation.mutate({ boothId: editId, data: { boothNumber: form.boothNumber || undefined, boothType: form.boothType || undefined, currentAreaSqM: form.currentAreaSqM ? Number(form.currentAreaSqM) : undefined, status: form.status || undefined } });
+    } else {
+      createMutation.mutate({ data: { hallID: Number(form.hallID), boothNumber: form.boothNumber, exhibitionID: form.exhibitionID ? Number(form.exhibitionID) : undefined, boothType: form.boothType || undefined, currentAreaSqM: form.currentAreaSqM ? Number(form.currentAreaSqM) : undefined, status: form.status || undefined } });
+    }
   };
 
   const f = (k: keyof BoothForm) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(p => ({ ...p, [k]: e.target.value }));
 
-  const getStatusBadge = (s?: number) => {
-    const map: Record<number, { label: string; cls: string }> = { 0: { label: "متاح", cls: "bg-emerald-100 text-emerald-800" }, 1: { label: "محجوز", cls: "bg-amber-100 text-amber-800" }, 2: { label: "مشغول", cls: "bg-blue-100 text-blue-800" }, 3: { label: "صيانة", cls: "bg-gray-100 text-gray-800" } };
-    const item = map[s ?? 0];
-    return <Badge className={`${item?.cls} hover:${item?.cls}`}>{item?.label}</Badge>;
+  const getStatusBadge = (s?: string) => {
+    const map: Record<string, { label: string; cls: string }> = {
+      Available: { label: "متاح", cls: "bg-emerald-100 text-emerald-800" },
+      Reserved: { label: "محجوز", cls: "bg-amber-100 text-amber-800" },
+      Occupied: { label: "مشغول", cls: "bg-blue-100 text-blue-800" },
+      Maintenance: { label: "صيانة", cls: "bg-gray-100 text-gray-800" },
+    };
+    const item = map[s ?? "Available"] ?? { label: s || "متاح", cls: "bg-emerald-100 text-emerald-800" };
+    return <Badge className={`${item.cls} hover:${item.cls}`}>{item.label}</Badge>;
   };
 
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -74,10 +82,16 @@ export default function Booths() {
       </div>
 
       <div className="flex gap-4 items-center bg-card p-4 rounded-lg border border-border">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="ابحث برقم الجناح..." value={search} onChange={e => setSearch(e.target.value)} className="pl-3 pr-9" />
-        </div>
+        <Select
+          value={filterExhibitionId ? String(filterExhibitionId) : "all"}
+          onValueChange={v => setFilterExhibitionId(v === "all" ? undefined : Number(v))}
+        >
+          <SelectTrigger className="min-w-[220px]"><SelectValue placeholder="تصفية حسب المعرض" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">جميع المعارض</SelectItem>
+            {exhibitionsData?.items?.map(e => <SelectItem key={e.exhibitionID} value={String(e.exhibitionID)}>{e.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
@@ -85,10 +99,10 @@ export default function Booths() {
           <TableHeader className="bg-secondary/50">
             <TableRow>
               <TableHead className="text-right font-semibold">رقم الجناح</TableHead>
-              <TableHead className="text-right font-semibold">المعرض</TableHead>
               <TableHead className="text-right font-semibold">القاعة</TableHead>
-              <TableHead className="text-right font-semibold">المساحة</TableHead>
-              <TableHead className="text-right font-semibold">السعر</TableHead>
+              <TableHead className="text-right font-semibold">المعرض</TableHead>
+              <TableHead className="text-right font-semibold">النوع</TableHead>
+              <TableHead className="text-right font-semibold">المساحة (م²)</TableHead>
               <TableHead className="text-right font-semibold">الحالة</TableHead>
               <TableHead className="text-right font-semibold">الإجراءات</TableHead>
             </TableRow>
@@ -96,18 +110,18 @@ export default function Booths() {
           <TableBody>
             {isLoading ? [1,2,3,4,5].map(i => (
               <TableRow key={i}><TableCell colSpan={7}><Skeleton className="h-10 w-full" /></TableCell></TableRow>
-            )) : data?.data?.length ? data.data.map((booth) => (
-              <TableRow key={booth.id} className="hover:bg-secondary/20">
-                <TableCell className="font-medium text-indigo-600">{booth.number}</TableCell>
-                <TableCell>{booth.exhibitionName}</TableCell>
+            )) : data?.items?.length ? data.items.map((booth) => (
+              <TableRow key={booth.boothID} className="hover:bg-secondary/20">
+                <TableCell className="font-medium text-indigo-600">{booth.boothNumber}</TableCell>
                 <TableCell>{booth.hallName || "-"}</TableCell>
-                <TableCell dir="ltr" className="text-right">{booth.area} m²</TableCell>
-                <TableCell>{booth.price?.toLocaleString()} ر.س</TableCell>
+                <TableCell>{booth.exhibitionName || "-"}</TableCell>
+                <TableCell>{booth.boothType || "-"}</TableCell>
+                <TableCell dir="ltr" className="text-right">{booth.currentAreaSqM ?? "-"}</TableCell>
                 <TableCell>{getStatusBadge(booth.status)}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-indigo-600 hover:bg-indigo-50" onClick={() => openEdit(booth)}><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-red-50" onClick={() => setDeleteId(booth.id!)}><Trash2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-red-50" onClick={() => setDeleteId(booth.boothID!)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -128,53 +142,46 @@ export default function Booths() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label>رقم الجناح <span className="text-destructive">*</span></Label>
-                <Input value={form.number} onChange={f("number")} placeholder="مثال: A-101" required />
+                <Input value={form.boothNumber} onChange={f("boothNumber")} placeholder="A-101" required />
               </div>
               <div className="space-y-1">
-                <Label>المعرض <span className="text-destructive">*</span></Label>
-                <Select value={form.exhibitionId} onValueChange={v => setForm(p => ({ ...p, exhibitionId: v }))}>
-                  <SelectTrigger><SelectValue placeholder="اختر المعرض" /></SelectTrigger>
-                  <SelectContent>
-                    {exhibitionsData?.data?.map(e => <SelectItem key={e.id} value={String(e.id)}>{e.nameAr || e.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-1">
-                <Label>العرض (م) <span className="text-destructive">*</span></Label>
-                <Input type="number" step="0.1" value={form.width} onChange={f("width")} placeholder="5" required />
-              </div>
-              <div className="space-y-1">
-                <Label>الطول (م) <span className="text-destructive">*</span></Label>
-                <Input type="number" step="0.1" value={form.height} onChange={f("height")} placeholder="5" required />
-              </div>
-              <div className="space-y-1">
-                <Label>السعر (ر.س) <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.price} onChange={f("price")} placeholder="5000" required />
+                <Label>رقم القاعة (hallID){!editId && <span className="text-destructive"> *</span>}</Label>
+                <Input type="number" value={form.hallID} onChange={f("hallID")} placeholder="1" required={!editId} disabled={!!editId} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>المعرض</Label>
+                <Select value={form.exhibitionID} onValueChange={v => setForm(p => ({ ...p, exhibitionID: v }))}>
+                  <SelectTrigger><SelectValue placeholder="اختر المعرض (اختياري)" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">بدون معرض</SelectItem>
+                    {exhibitionsData?.items?.map(e => <SelectItem key={e.exhibitionID} value={String(e.exhibitionID)}>{e.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>نوع الجناح</Label>
+                <Input value={form.boothType} onChange={f("boothType")} placeholder="standard / premium" dir="ltr" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>المساحة (م²)</Label>
+                <Input type="number" step="0.1" value={form.currentAreaSqM} onChange={f("currentAreaSqM")} placeholder="25" />
+              </div>
               <div className="space-y-1">
                 <Label>الحالة</Label>
                 <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0">متاح</SelectItem>
-                    <SelectItem value="1">محجوز</SelectItem>
-                    <SelectItem value="2">مشغول</SelectItem>
-                    <SelectItem value="3">صيانة</SelectItem>
+                    <SelectItem value="Available">متاح</SelectItem>
+                    <SelectItem value="Reserved">محجوز</SelectItem>
+                    <SelectItem value="Occupied">مشغول</SelectItem>
+                    <SelectItem value="Maintenance">صيانة</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>المرافق</Label>
-                <Input value={form.amenities} onChange={f("amenities")} placeholder="كهرباء، إنترنت، ماء" />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label>الوصف</Label>
-              <Input value={form.description} onChange={f("description")} placeholder="وصف الجناح" />
             </div>
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
@@ -194,7 +201,7 @@ export default function Booths() {
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row-reverse gap-2">
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ id: deleteId! })} disabled={deleteMutation.isPending}>
+            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate({ boothId: deleteId! })} disabled={deleteMutation.isPending}>
               {deleteMutation.isPending ? "جارٍ الحذف..." : "تأكيد الحذف"}
             </AlertDialogAction>
           </AlertDialogFooter>
