@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import {
   useGetVenues, getGetVenuesQueryKey,
   useCreateVenue, useUpdateVenue, useDeleteVenue,
@@ -213,8 +213,8 @@ export default function Venues() {
                   </TableCell>
                 </TableRow>
               ) : items.map((v: any) => (
-                <>
-                  <TableRow key={v.venueID} data-testid={`row-venue-${v.venueID}`}>
+                <React.Fragment key={v.venueID}>
+                  <TableRow data-testid={`row-venue-${v.venueID}`}>
                     <TableCell>
                       <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => toggleExpand(v.venueID)}>
                         {expanded.has(v.venueID) ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -234,13 +234,13 @@ export default function Venues() {
                     </TableCell>
                   </TableRow>
                   {expanded.has(v.venueID) && (
-                    <TableRow key={`halls-${v.venueID}`}>
+                    <TableRow>
                       <TableCell colSpan={8} className="bg-muted/20 p-0">
                         <HallsPanel venueId={v.venueID} />
                       </TableCell>
                     </TableRow>
                   )}
-                </>
+                </React.Fragment>
               ))}
             </TableBody>
           </Table>
