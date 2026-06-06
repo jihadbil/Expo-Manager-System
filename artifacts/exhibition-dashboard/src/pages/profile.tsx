@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   useGetProfile, getGetProfileQueryKey,
   useUpdateProfile,
@@ -22,29 +22,35 @@ export default function Profile() {
   const changePwdMutation = useAuthChangePassword();
 
   const p = profile as any;
-  const [form, setForm] = useState({ fullName: p ? `${p.firstName || ""} ${p.lastName || ""}`.trim() : "", phoneNumber: p?.phoneNumber || p?.phone || "" });
+  const [form, setForm] = useState({ fullName: "", phoneNumber: "" });
   const [pwdForm, setPwdForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
 
-  const f = (k: string) => ({ value: form[k as keyof typeof form] || "", onChange: (e: any) => setForm({ ...form, [k]: e.target.value }) });
+  useEffect(() => {
+    if (p) {
+      setForm({
+        fullName: p.fullName || `${p.firstName || ""} ${p.lastName || ""}`.trim(),
+        phoneNumber: p.phoneNumber || p.phone || "",
+      });
+    }
+  }, [profile]);
+
   const pf = (k: string) => ({ value: pwdForm[k as keyof typeof pwdForm] || "", onChange: (e: any) => setPwdForm({ ...pwdForm, [k]: e.target.value }) });
 
-  const initials = [p?.firstName?.[0], p?.lastName?.[0]].filter(Boolean).join("").toUpperCase() || "U";
+  const initials = (form.fullName || "U").split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase();
 
   const handleSave = () => {
-    updateMutation.mutate({ data: form }, {
+    updateMutation.mutate({ data: { fullName: form.fullName, phoneNumber: form.phoneNumber || undefined } }, {
       onSuccess: () => { toast.success("Profile updated"); qc.invalidateQueries({ queryKey: getGetProfileQueryKey() }); },
-      onError: (e: any) => toast.error(e?.message || "Failed"),
+      onError: (e: any) => toast.error(e?.message || "Failed to update profile"),
     });
   };
 
   const handleChangePwd = () => {
-    if (pwdForm.newPassword !== pwdForm.confirmPassword) {
-      toast.error("Passwords don't match");
-      return;
-    }
+    if (!pwdForm.newPassword) { toast.error("New password is required"); return; }
+    if (pwdForm.newPassword !== pwdForm.confirmPassword) { toast.error("Passwords don't match"); return; }
     changePwdMutation.mutate({ data: { currentPassword: pwdForm.currentPassword, newPassword: pwdForm.newPassword, confirmPassword: pwdForm.confirmPassword } }, {
-      onSuccess: () => { toast.success("Password changed"); setPwdForm({ currentPassword: "", newPassword: "", confirmPassword: "" }); },
-      onError: (e: any) => toast.error(e?.message || "Failed"),
+      onSuccess: () => { toast.success("Password changed successfully"); setPwdForm({ currentPassword: "", newPassword: "", confirmPassword: "" }); },
+      onError: (e: any) => toast.error(e?.message || "Failed to change password"),
     });
   };
 
@@ -66,7 +72,7 @@ export default function Profile() {
               <AvatarFallback className="text-xl bg-primary text-primary-foreground">{initials}</AvatarFallback>
             </Avatar>
             <div>
-              <CardTitle>{p?.firstName} {p?.lastName}</CardTitle>
+              <CardTitle>{form.fullName || p?.email}</CardTitle>
               <CardDescription>{p?.email}</CardDescription>
             </div>
           </div>
@@ -77,22 +83,29 @@ export default function Profile() {
             <User className="w-4 h-4 text-muted-foreground" />
             <span className="font-medium text-sm">Personal Information</span>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-4">
             <div className="space-y-1">
-              <Label>First Name</Label>
-              <Input data-testid="input-profile-first-name" {...f("firstName")} />
+              <Label>Full Name</Label>
+              <Input
+                data-testid="input-profile-full-name"
+                value={form.fullName}
+                onChange={e => setForm({ ...form, fullName: e.target.value })}
+                placeholder="Your full name"
+              />
             </div>
             <div className="space-y-1">
-              <Label>Last Name</Label>
-              <Input data-testid="input-profile-last-name" {...f("lastName")} />
-            </div>
-            <div className="space-y-1 col-span-2">
               <Label>Email</Label>
-              <Input type="email" {...f("email")} />
+              <Input type="email" value={p?.email || ""} disabled className="bg-muted" />
+              <p className="text-xs text-muted-foreground">Email cannot be changed here</p>
             </div>
-            <div className="space-y-1 col-span-2">
-              <Label>Phone</Label>
-              <Input {...f("phone")} />
+            <div className="space-y-1">
+              <Label>Phone Number</Label>
+              <Input
+                data-testid="input-profile-phone"
+                value={form.phoneNumber}
+                onChange={e => setForm({ ...form, phoneNumber: e.target.value })}
+                placeholder="+1 234 567 8900"
+              />
             </div>
           </div>
           <div className="flex justify-end">
@@ -114,15 +127,15 @@ export default function Profile() {
         <CardContent className="space-y-4">
           <div className="space-y-1">
             <Label>Current Password</Label>
-            <Input data-testid="input-current-password" type="password" {...pf("currentPassword")} />
+            <Input data-testid="input-current-password" type="password" autoComplete="current-password" {...pf("currentPassword")} />
           </div>
           <div className="space-y-1">
             <Label>New Password</Label>
-            <Input data-testid="input-new-password" type="password" {...pf("newPassword")} />
+            <Input data-testid="input-new-password" type="password" autoComplete="new-password" {...pf("newPassword")} />
           </div>
           <div className="space-y-1">
             <Label>Confirm New Password</Label>
-            <Input data-testid="input-confirm-password" type="password" {...pf("confirmPassword")} />
+            <Input data-testid="input-confirm-password" type="password" autoComplete="new-password" {...pf("confirmPassword")} />
           </div>
           <div className="flex justify-end">
             <Button data-testid="button-change-password" variant="outline" disabled={changePwdMutation.isPending} onClick={handleChangePwd}>

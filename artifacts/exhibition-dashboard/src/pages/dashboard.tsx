@@ -99,7 +99,7 @@ export default function Dashboard() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                  <XAxis dataKey="month" className="text-xs fill-muted-foreground" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="label" className="text-xs fill-muted-foreground" tick={{ fontSize: 11 }} />
                   <YAxis className="text-xs fill-muted-foreground" tick={{ fontSize: 11 }} />
                   <Tooltip
                     contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "6px", fontSize: 12 }}
@@ -131,7 +131,7 @@ export default function Dashboard() {
             ) : (
               <div className="space-y-3">
                 {activityItems.map((item: any, i: number) => {
-                  const IconComp = ACTIVITY_ICONS[item.actionType?.toLowerCase()] || ACTIVITY_ICONS.default;
+                  const IconComp = ACTIVITY_ICONS[item.type?.toLowerCase()] || ACTIVITY_ICONS.default;
                   return (
                     <div key={i} className="flex items-start gap-3">
                       <div className="mt-0.5 shrink-0">
