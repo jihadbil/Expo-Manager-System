@@ -6,7 +6,6 @@
  */
 import * as zod from 'zod';
 
-
 export const AuthLoginBody = zod.object({
   "email": zod.string(),
   "password": zod.string()
@@ -1798,6 +1797,133 @@ export const DeleteRoleParams = zod.object({
 })
 
 
+export const GetDashboardStatsResponse = zod.object({
+  "totalExhibitions": zod.number().optional(),
+  "activeExhibitions": zod.number().optional(),
+  "totalExhibitors": zod.number().optional(),
+  "totalVisitors": zod.number().optional(),
+  "totalRevenue": zod.number().optional(),
+  "pendingRevenue": zod.number().optional(),
+  "totalBooths": zod.number().optional(),
+  "occupiedBooths": zod.number().optional(),
+  "occupancyRate": zod.number().optional(),
+  "pendingReservations": zod.number().optional(),
+  "currencyCode": zod.string().optional(),
+  "currencySymbol": zod.string().optional()
+})
+
+
+export const GetDashboardRecentActivityQueryParams = zod.object({
+  "limit": zod.coerce.number().optional()
+})
+
+export const GetDashboardRecentActivityResponseItem = zod.object({
+  "activityId": zod.number().optional(),
+  "type": zod.string().optional(),
+  "description": zod.string().optional(),
+  "entityType": zod.string().optional(),
+  "entityId": zod.number().optional(),
+  "entityName": zod.string().optional(),
+  "userId": zod.string().optional(),
+  "userName": zod.string().optional(),
+  "timestamp": zod.coerce.date().optional()
+})
+export const GetDashboardRecentActivityResponse = zod.array(GetDashboardRecentActivityResponseItem)
+
+
+export const GetDashboardRevenueChartQueryParams = zod.object({
+  "period": zod.coerce.string().optional()
+})
+
+export const GetDashboardRevenueChartResponseItem = zod.object({
+  "label": zod.string().optional(),
+  "revenue": zod.number().optional(),
+  "paid": zod.number().optional(),
+  "pending": zod.number().optional()
+})
+export const GetDashboardRevenueChartResponse = zod.array(GetDashboardRevenueChartResponseItem)
+
+
+export const GetNotificationsQueryParams = zod.object({
+  "pageNumber": zod.coerce.number().optional(),
+  "pageSize": zod.coerce.number().optional(),
+  "isRead": zod.coerce.boolean().optional()
+})
+
+export const GetNotificationsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "notificationId": zod.number().optional(),
+  "title": zod.string().optional(),
+  "message": zod.string().optional(),
+  "type": zod.string().optional(),
+  "isRead": zod.boolean().optional(),
+  "entityType": zod.string().nullish(),
+  "entityId": zod.number().nullish(),
+  "createdAt": zod.coerce.date().optional(),
+  "readAt": zod.coerce.date().nullish()
+})).optional(),
+  "totalCount": zod.number().optional(),
+  "pageNumber": zod.number().optional(),
+  "pageSize": zod.number().optional(),
+  "totalPages": zod.number().optional()
+})
+
+
+export const GetNotificationsUnreadCountResponse = zod.number()
+
+
+export const MarkNotificationReadParams = zod.object({
+  "notificationId": zod.coerce.number()
+})
+
+
+export const UploadFileBody = zod.object({
+  "entityType": zod.string(),
+  "entityId": zod.number(),
+  "fileName": zod.string().optional(),
+  "fileUrl": zod.string().optional(),
+  "mimeType": zod.string().optional()
+})
+
+export const UploadFileResponse = zod.object({
+  "fileId": zod.number().optional(),
+  "fileName": zod.string().optional(),
+  "fileUrl": zod.string().optional(),
+  "fileSize": zod.number().optional(),
+  "mimeType": zod.string().optional(),
+  "entityType": zod.string().optional(),
+  "entityId": zod.number().optional(),
+  "uploadedByUserId": zod.string().optional(),
+  "uploadedByName": zod.string().optional(),
+  "uploadedAt": zod.coerce.date().optional()
+})
+
+
+export const GetEntityFilesParams = zod.object({
+  "entityType": zod.coerce.string(),
+  "entityId": zod.coerce.number()
+})
+
+export const GetEntityFilesResponseItem = zod.object({
+  "fileId": zod.number().optional(),
+  "fileName": zod.string().optional(),
+  "fileUrl": zod.string().optional(),
+  "fileSize": zod.number().optional(),
+  "mimeType": zod.string().optional(),
+  "entityType": zod.string().optional(),
+  "entityId": zod.number().optional(),
+  "uploadedByUserId": zod.string().optional(),
+  "uploadedByName": zod.string().optional(),
+  "uploadedAt": zod.coerce.date().optional()
+})
+export const GetEntityFilesResponse = zod.array(GetEntityFilesResponseItem)
+
+
+export const DeleteFileParams = zod.object({
+  "fileId": zod.coerce.number()
+})
+
+
 export const GetAdminTenantsQueryParams = zod.object({
   "pageNumber": zod.coerce.number().optional(),
   "pageSize": zod.coerce.number().optional()
@@ -1893,5 +2019,3 @@ export const GetAdminTenantSubscriptionsResponseItem = zod.object({
   "currencyCode": zod.string().optional()
 })
 export const GetAdminTenantSubscriptionsResponse = zod.array(GetAdminTenantSubscriptionsResponseItem)
-
-

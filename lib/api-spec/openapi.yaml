@@ -2046,6 +2046,175 @@ paths:
         '204':
           description: No Content
 
+  # ── Dashboard ─────────────────────────────────────────────
+  /Dashboard/stats:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboardStats
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStatsDto'
+
+  /Dashboard/recent-activity:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboardRecentActivity
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityItemDto'
+
+  /Dashboard/revenue-chart:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboardRevenueChart
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RevenueChartPointDto'
+
+  # ── Notifications ──────────────────────────────────────────
+  /Notifications:
+    get:
+      tags: [Notifications]
+      operationId: getNotifications
+      parameters:
+        - name: pageNumber
+          in: query
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+        - name: isRead
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfNotificationDto'
+
+  /Notifications/unread-count:
+    get:
+      tags: [Notifications]
+      operationId: getNotificationsUnreadCount
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: integer
+
+  /Notifications/{notificationId}/read:
+    put:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+
+  /Notifications/read-all:
+    put:
+      tags: [Notifications]
+      operationId: markAllNotificationsRead
+      responses:
+        '200':
+          description: OK
+
+  # ── File Uploads ───────────────────────────────────────────
+  /Files/upload:
+    post:
+      tags: [Files]
+      operationId: uploadFile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileUploadInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileUploadDto'
+
+  /Files/{entityType}/{entityId}:
+    get:
+      tags: [Files]
+      operationId: getEntityFiles
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: entityId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileUploadDto'
+
+  /Files/{fileId}:
+    delete:
+      tags: [Files]
+      operationId: deleteFile
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: No Content
+
   # ── Admin / Tenants ───────────────────────────────────────
   /Admin/tenants:
     get:
@@ -3820,6 +3989,145 @@ components:
         currencyCode:
           type: string
 
+    # ── Dashboard ─────────────────────────────────────────────
+    DashboardStatsDto:
+      type: object
+      properties:
+        totalExhibitions:
+          type: integer
+        activeExhibitions:
+          type: integer
+        totalExhibitors:
+          type: integer
+        totalVisitors:
+          type: integer
+        totalRevenue:
+          type: number
+          format: double
+        pendingRevenue:
+          type: number
+          format: double
+        totalBooths:
+          type: integer
+        occupiedBooths:
+          type: integer
+        occupancyRate:
+          type: number
+          format: double
+        pendingReservations:
+          type: integer
+        currencyCode:
+          type: string
+        currencySymbol:
+          type: string
+
+    ActivityItemDto:
+      type: object
+      properties:
+        activityId:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: integer
+        entityName:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    RevenueChartPointDto:
+      type: object
+      properties:
+        label:
+          type: string
+        revenue:
+          type: number
+          format: double
+        paid:
+          type: number
+          format: double
+        pending:
+          type: number
+          format: double
+
+    # ── Notifications ─────────────────────────────────────────
+    NotificationDto:
+      type: object
+      properties:
+        notificationId:
+          type: integer
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+        isRead:
+          type: boolean
+        entityType:
+          type: string
+          nullable: true
+        entityId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    # ── Files ─────────────────────────────────────────────────
+    FileUploadInput:
+      type: object
+      required: [entityType, entityId]
+      properties:
+        entityType:
+          type: string
+        entityId:
+          type: integer
+        fileName:
+          type: string
+        fileUrl:
+          type: string
+        mimeType:
+          type: string
+
+    FileUploadDto:
+      type: object
+      properties:
+        fileId:
+          type: integer
+        fileName:
+          type: string
+        fileUrl:
+          type: string
+        fileSize:
+          type: integer
+        mimeType:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: integer
+        uploadedByUserId:
+          type: string
+        uploadedByName:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+
     # ── Paged Results ─────────────────────────────────────────
     PagedResultOfExhibitionSummaryDto:
       type: object
@@ -4036,6 +4344,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TenantDto'
+        totalCount:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+        totalPages:
+          type: integer
+
+    PagedResultOfNotificationDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationDto'
         totalCount:
           type: integer
         pageNumber:

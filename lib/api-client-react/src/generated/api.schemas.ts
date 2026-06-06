@@ -855,6 +855,76 @@ export interface TenantSubscriptionDto {
   currencyCode?: string;
 }
 
+export interface DashboardStatsDto {
+  totalExhibitions?: number;
+  activeExhibitions?: number;
+  totalExhibitors?: number;
+  totalVisitors?: number;
+  totalRevenue?: number;
+  pendingRevenue?: number;
+  totalBooths?: number;
+  occupiedBooths?: number;
+  occupancyRate?: number;
+  pendingReservations?: number;
+  currencyCode?: string;
+  currencySymbol?: string;
+}
+
+export interface ActivityItemDto {
+  activityId?: number;
+  type?: string;
+  description?: string;
+  entityType?: string;
+  entityId?: number;
+  entityName?: string;
+  userId?: string;
+  userName?: string;
+  timestamp?: string;
+}
+
+export interface RevenueChartPointDto {
+  label?: string;
+  revenue?: number;
+  paid?: number;
+  pending?: number;
+}
+
+export interface NotificationDto {
+  notificationId?: number;
+  title?: string;
+  message?: string;
+  type?: string;
+  isRead?: boolean;
+  /** @nullable */
+  entityType?: string | null;
+  /** @nullable */
+  entityId?: number | null;
+  createdAt?: string;
+  /** @nullable */
+  readAt?: string | null;
+}
+
+export interface FileUploadInput {
+  entityType: string;
+  entityId: number;
+  fileName?: string;
+  fileUrl?: string;
+  mimeType?: string;
+}
+
+export interface FileUploadDto {
+  fileId?: number;
+  fileName?: string;
+  fileUrl?: string;
+  fileSize?: number;
+  mimeType?: string;
+  entityType?: string;
+  entityId?: number;
+  uploadedByUserId?: string;
+  uploadedByName?: string;
+  uploadedAt?: string;
+}
+
 export interface PagedResultOfExhibitionSummaryDto {
   items?: ExhibitionSummaryDto[];
   totalCount?: number;
@@ -961,6 +1031,14 @@ export interface PagedResultOfUserManagementDto {
 
 export interface PagedResultOfTenantDto {
   items?: TenantDto[];
+  totalCount?: number;
+  pageNumber?: number;
+  pageSize?: number;
+  totalPages?: number;
+}
+
+export interface PagedResultOfNotificationDto {
+  items?: NotificationDto[];
   totalCount?: number;
   pageNumber?: number;
   pageSize?: number;
@@ -1079,6 +1157,20 @@ export type GetUsersParams = {
 pageNumber?: number;
 pageSize?: number;
 search?: string;
+};
+
+export type GetDashboardRecentActivityParams = {
+limit?: number;
+};
+
+export type GetDashboardRevenueChartParams = {
+period?: string;
+};
+
+export type GetNotificationsParams = {
+pageNumber?: number;
+pageSize?: number;
+isRead?: boolean;
 };
 
 export type GetAdminTenantsParams = {
