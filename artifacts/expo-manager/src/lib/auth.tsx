@@ -1,5 +1,9 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 import { useLocation } from "wouter";
+import { setAuthTokenGetter } from "@workspace/api-client-react";
+
+// Register the token getter so that customFetch automatically attaches the bearer token
+setAuthTokenGetter(() => localStorage.getItem("expo_token"));
 
 interface AuthContextType {
   token: string | null;
