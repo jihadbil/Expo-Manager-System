@@ -19,6 +19,7 @@ import {
   UserCircle,
   ChevronDown,
   ChevronRight,
+  PenTool,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useGetNotificationsUnreadCount, getGetNotificationsUnreadCountQueryKey } from "@workspace/api-client-react";
@@ -37,6 +38,7 @@ const navItems: NavItem[] = [
   { href: "/exhibitions", label: "Exhibitions", icon: Calendar },
   { href: "/exhibitors", label: "Exhibitors", icon: Building2 },
   { href: "/venues", label: "Venues & Halls", icon: Building2 },
+  { href: "/hall-designer", label: "Hall Designer", icon: PenTool },
   { href: "/booths", label: "Booths", icon: LayoutGrid },
   { href: "/reservations", label: "Reservations", icon: BookOpen },
   { href: "/visitors", label: "Visitors", icon: Users },

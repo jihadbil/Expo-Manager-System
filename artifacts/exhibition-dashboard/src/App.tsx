@@ -24,6 +24,7 @@ import UsersPage from "./pages/users";
 import Currencies from "./pages/currencies";
 import Profile from "./pages/profile";
 import Settings from "./pages/settings";
+import HallDesigner from "./pages/hall-designer";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -107,6 +108,9 @@ function Router() {
       </Route>
       <Route path="/settings">
         <ProtectedRoute component={Settings} />
+      </Route>
+      <Route path="/hall-designer">
+        <ProtectedRoute component={HallDesigner} />
       </Route>
       <Route component={NotFound} />
     </Switch>
