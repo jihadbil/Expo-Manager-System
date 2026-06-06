@@ -17,8 +17,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(localStorage.getItem("expo_token"));
 
   useEffect(() => {
-    const storedBaseUrl = localStorage.getItem("api_base_url") || "https://localhost:7144";
-    setBaseUrl(storedBaseUrl);
+    if (import.meta.env.DEV) {
+      setBaseUrl("");
+    } else {
+      const storedBaseUrl = localStorage.getItem("api_base_url") || "https://localhost:7144";
+      setBaseUrl(storedBaseUrl);
+    }
     setAuthTokenGetter(() => localStorage.getItem("expo_token"));
   }, []);
 

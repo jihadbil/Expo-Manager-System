@@ -66,6 +66,13 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    proxy: {
+      "/api": {
+        target: process.env.EXPO_API_URL || "https://localhost:7144",
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   },
   preview: {
     port,

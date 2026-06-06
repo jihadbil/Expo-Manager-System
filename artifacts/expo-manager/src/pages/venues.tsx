@@ -91,6 +91,7 @@ export default function Venues() {
   const [, navigate] = useLocation();
 
   const { data, isLoading } = useGetVenues({ search }, { query: { queryKey: getGetVenuesQueryKey({ search }) } });
+  const items = Array.isArray(data) ? data : ((data as any)?.items || []);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetVenuesQueryKey() });
 
@@ -137,9 +138,9 @@ export default function Venues() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1,2,3].map(i => <Skeleton key={i} className="h-64 rounded-xl" />)}
         </div>
-      ) : data?.items?.length ? (
+      ) : items?.length ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.items.map((venue) => (
+          {items.map((venue) => (
             <Card key={venue.venueID} className="overflow-hidden hover:border-indigo-200 transition-colors">
               <CardHeader className="bg-secondary/30 pb-4">
                 <CardTitle className="text-xl flex items-center gap-2">

@@ -18,7 +18,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 type BoothForm = { boothNumber: string; hallID: string; exhibitionID: string; boothType: string; currentAreaSqM: string; status: string; };
-const emptyForm: BoothForm = { boothNumber: "", hallID: "", exhibitionID: "", boothType: "", currentAreaSqM: "", status: "Available" };
+const emptyForm: BoothForm = { boothNumber: "", hallID: "", exhibitionID: "none", boothType: "", currentAreaSqM: "", status: "Available" };
 
 export default function Booths() {
   const [filterExhibitionId, setFilterExhibitionId] = useState<number | undefined>();
@@ -41,7 +41,7 @@ export default function Booths() {
 
   const openCreate = () => { setForm(emptyForm); setEditId(null); setOpen(true); };
   const openEdit = (b: any) => {
-    setForm({ boothNumber: b.boothNumber || "", hallID: String(b.hallID ?? ""), exhibitionID: String(b.exhibitionID ?? ""), boothType: b.boothType || "", currentAreaSqM: String(b.currentAreaSqM ?? ""), status: b.status || "Available" });
+    setForm({ boothNumber: b.boothNumber || "", hallID: String(b.hallID ?? ""), exhibitionID: String(b.exhibitionID ?? "none"), boothType: b.boothType || "", currentAreaSqM: String(b.currentAreaSqM ?? ""), status: b.status || "Available" });
     setEditId(b.boothID!); setOpen(true);
   };
 
@@ -50,7 +50,7 @@ export default function Booths() {
     if (editId) {
       updateMutation.mutate({ boothId: editId, data: { boothNumber: form.boothNumber || undefined, boothType: form.boothType || undefined, currentAreaSqM: form.currentAreaSqM ? Number(form.currentAreaSqM) : undefined, status: form.status || undefined } });
     } else {
-      createMutation.mutate({ data: { hallID: Number(form.hallID), boothNumber: form.boothNumber, exhibitionID: form.exhibitionID ? Number(form.exhibitionID) : undefined, boothType: form.boothType || undefined, currentAreaSqM: form.currentAreaSqM ? Number(form.currentAreaSqM) : undefined, status: form.status || undefined } });
+      createMutation.mutate({ data: { hallID: Number(form.hallID), boothNumber: form.boothNumber, exhibitionID: (form.exhibitionID && form.exhibitionID !== "none") ? Number(form.exhibitionID) : undefined, boothType: form.boothType || undefined, currentAreaSqM: form.currentAreaSqM ? Number(form.currentAreaSqM) : undefined, status: form.status || undefined } });
     }
   };
 
@@ -155,7 +155,7 @@ export default function Booths() {
                 <Select value={form.exhibitionID} onValueChange={v => setForm(p => ({ ...p, exhibitionID: v }))}>
                   <SelectTrigger><SelectValue placeholder="اختر المعرض (اختياري)" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">بدون معرض</SelectItem>
+                    <SelectItem value="none">بدون معرض</SelectItem>
                     {exhibitionsData?.items?.map(e => <SelectItem key={e.exhibitionID} value={String(e.exhibitionID)}>{e.name}</SelectItem>)}
                   </SelectContent>
                 </Select>

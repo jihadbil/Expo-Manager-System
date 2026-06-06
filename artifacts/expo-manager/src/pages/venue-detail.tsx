@@ -2,15 +2,25 @@ import { useParams, useLocation } from "wouter";
 import {
   useGetVenueById, getGetVenueByIdQueryKey,
   useGetHallsByVenue, getGetHallsByVenueQueryKey,
+  useCreateHall,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {
   ArrowRight, MapPin, Users,
-  LayoutDashboard, Box,
+  LayoutDashboard, Box, Plus,
 } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
+
+type HallForm = { hallName: string; capacity: string; areaSqM: string; floor: string; };
+const emptyHall: HallForm = { hallName: "", capacity: "", areaSqM: "", floor: "" };
 
 export default function VenueDetail() {
   const { id } = useParams<{ id: string }>();
@@ -19,6 +29,24 @@ export default function VenueDetail() {
 
   const { data: venue, isLoading: venueLoading } = useGetVenueById(numId, { query: { queryKey: getGetVenueByIdQueryKey(numId) } });
   const { data: halls, isLoading: hallsLoading } = useGetHallsByVenue(numId, { query: { queryKey: getGetHallsByVenueQueryKey(numId) } });
+
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<HallForm>(emptyHall);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const createHall = useCreateHall({
+    mutation: {
+      onSuccess: () => {
+        toast({ title: "تم إضافة القاعة بنجاح" });
+        queryClient.invalidateQueries({ queryKey: getGetHallsByVenueQueryKey(numId) });
+        setOpen(false);
+        setForm(emptyHall);
+      }
+    }
+  });
+
+  const f = (k: keyof HallForm) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(p => ({ ...p, [k]: e.target.value }));
 
   const totalHallCapacity = (halls as any[])?.reduce((s, h) => s + (h.capacity ?? 0), 0) ?? 0;
 
@@ -115,9 +143,14 @@ export default function VenueDetail() {
 
       {/* Halls tab */}
       <Tabs defaultValue="halls" dir="rtl">
-        <TabsList className="bg-secondary/50">
-          <TabsTrigger value="halls">القاعات ({(halls as any)?.length ?? 0})</TabsTrigger>
-        </TabsList>
+        <div className="flex justify-between items-center mb-4">
+          <TabsList className="bg-secondary/50 mb-0">
+            <TabsTrigger value="halls">القاعات ({(halls as any)?.length ?? 0})</TabsTrigger>
+          </TabsList>
+          <Button onClick={() => setOpen(true)} className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md hover:opacity-90">
+            <Plus className="ml-2 w-4 h-4" /> إضافة قاعة جديدة
+          </Button>
+        </div>
 
         <TabsContent value="halls" className="mt-4">
           {hallsLoading ? (
@@ -160,6 +193,34 @@ export default function VenueDetail() {
           )}
         </TabsContent>
       </Tabs>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md" dir="rtl">
+          <DialogHeader>
+            <DialogTitle>إضافة قاعة جديدة</DialogTitle>
+            <DialogDescription>أدخل بيانات القاعة</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={e => {
+            e.preventDefault();
+            createHall.mutate({ data: { venueID: numId, hallName: form.hallName, capacity: form.capacity ? Number(form.capacity) : undefined, areaSqM: form.areaSqM ? Number(form.areaSqM) : undefined, floor: form.floor || undefined } });
+          }} className="space-y-4 pt-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1"><Label>اسم القاعة <span className="text-destructive">*</span></Label><Input value={form.hallName} onChange={f("hallName")} placeholder="Hall A" required /></div>
+              <div className="space-y-1"><Label>الدور / الطابق</Label><Input value={form.floor} onChange={f("floor")} placeholder="الدور الأول" /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1"><Label>السعة</Label><Input type="number" value={form.capacity} onChange={f("capacity")} placeholder="500" /></div>
+              <div className="space-y-1"><Label>المساحة (م²)</Label><Input type="number" value={form.areaSqM} onChange={f("areaSqM")} placeholder="1000" /></div>
+            </div>
+            <DialogFooter className="gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
+              <Button type="submit" disabled={createHall.isPending} className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
+                {createHall.isPending ? "جارٍ الإضافة..." : "إضافة القاعة"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

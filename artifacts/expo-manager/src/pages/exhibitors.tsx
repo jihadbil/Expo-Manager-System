@@ -9,14 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus, Search, Building2, Mail, MapPin, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-type ExhibitorForm = { companyName: string; contactPerson: string; email: string; phone: string; website: string; sector: string; country: string; logoURL: string; };
-const emptyForm: ExhibitorForm = { companyName: "", contactPerson: "", email: "", phone: "", website: "", sector: "", country: "", logoURL: "" };
+type ExhibitorForm = { companyName: string; contactPerson: string; email: string; phone: string; website: string; sector: string; country: string; logoURL: string; exhibitorCategory: string; };
+const emptyForm: ExhibitorForm = { companyName: "", contactPerson: "", email: "", phone: "", website: "", sector: "", country: "", logoURL: "", exhibitorCategory: "Local" };
 
 export default function Exhibitors() {
   const [search, setSearch] = useState("");
@@ -47,6 +48,7 @@ export default function Exhibitors() {
       sector: ex.sector || "",
       country: ex.country || "",
       logoURL: ex.logoURL || "",
+      exhibitorCategory: ex.exhibitorCategory || "Local",
     });
     setEditId(ex.exhibitorID!); setOpen(true);
   };
@@ -62,6 +64,7 @@ export default function Exhibitors() {
       sector: form.sector || undefined,
       country: form.country || undefined,
       logoURL: form.logoURL || undefined,
+      exhibitorCategory: form.exhibitorCategory || "Local",
     };
     if (editId) updateMutation.mutate({ exhibitorId: editId, data: payload });
     else createMutation.mutate({ data: payload });
@@ -171,9 +174,22 @@ export default function Exhibitors() {
                 <Input value={form.country} onChange={f("country")} placeholder="المملكة العربية السعودية" />
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>الموقع الإلكتروني</Label>
-              <Input value={form.website} onChange={f("website")} placeholder="https://company.com" dir="ltr" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>الموقع الإلكتروني</Label>
+                <Input value={form.website} onChange={f("website")} placeholder="https://company.com" dir="ltr" />
+              </div>
+              <div className="space-y-1">
+                <Label>فئة العارض <span className="text-destructive">*</span></Label>
+                <Select value={form.exhibitorCategory} onValueChange={v => setForm(p => ({ ...p, exhibitorCategory: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Local">محلي (Local)</SelectItem>
+                    <SelectItem value="Foreign">أجنبي (Foreign)</SelectItem>
+                    <SelectItem value="Government">حكومي (Government)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>

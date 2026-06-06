@@ -36,6 +36,7 @@ export default function Exhibitions() {
 
   const { data, isLoading } = useGetExhibitions({ search }, { query: { queryKey: getGetExhibitionsQueryKey({ search }) } });
   const { data: venuesData } = useGetVenues({}, { query: { queryKey: getGetVenuesQueryKey({}) } });
+  const venues = Array.isArray(venuesData) ? venuesData : ((venuesData as any)?.items || []);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetExhibitionsQueryKey() });
 
@@ -195,7 +196,7 @@ export default function Exhibitions() {
                 <Select value={form.venueID} onValueChange={v => setForm(p => ({ ...p, venueID: v }))}>
                   <SelectTrigger><SelectValue placeholder="اختر الموقع" /></SelectTrigger>
                   <SelectContent>
-                    {venuesData?.items?.map(v => (
+                    {venues?.map((v: any) => (
                       <SelectItem key={v.venueID} value={String(v.venueID)}>{v.name}</SelectItem>
                     ))}
                   </SelectContent>
